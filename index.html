@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gebyar Semarak Merah Putih 2026 · BPS Kab. Bengkulu Tengah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="merah-putih-ribbon w-full"></div>
+
+  <!-- Top Header -->
+  <header class="bg-white/60 backdrop-blur-md border-b border-white/50 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 shrink-0">
+        <img src="img/logo-bps.png" alt="Logo BPS Kabupaten Bengkulu Tengah" class="h-11 w-auto object-contain shrink-0" />
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-red-700">BPS Kabupaten Bengkulu Tengah</p>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+            Gebyar Semarak <span class="text-[#D90429]">Merah Putih</span> 2026
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap shrink-0">
+          <span id="syncStatusDot" class="pulse-dot bg-amber-500"></span>
+          <span id="syncStatusText">Data Snapshot Lokal</span>
+        </span>
+        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-semibold" role="group" aria-label="Mode Tampilan">
+          <button type="button" data-view-mode="dashboard" class="px-3 py-1 rounded-md bg-[#D90429] text-white shadow-sm transition">Dashboard</button>
+          <button type="button" data-view-mode="infografis" class="px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 transition">Infografis</button>
+        </div>
+        <select id="dateFilter" aria-label="Filter Tanggal Utama" class="text-xs font-medium bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500">
+          <option value="ALL">Semua Tanggal</option>
+        </select>
+        <button id="refreshBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition whitespace-nowrap shrink-0">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          Segarkan
+        </button>
+        <button id="printInfografisBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#D90429] text-white hover:bg-[#B00320] shadow-sm transition whitespace-nowrap shrink-0">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          Cetak / Simpan A4
+        </button>
+        <button id="openSyncModalBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition whitespace-nowrap shrink-0">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          Pengaturan Live
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- Quick Date Filter Bar (1-10 Desember 2026) -->
+    <section id="quickDateSection" aria-label="Filter Tanggal Harian" class="card-panel px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+        <i data-lucide="calendar" class="w-4 h-4 text-[#D90429]"></i>
+        <span>Filter Data Harian:</span>
+      </div>
+      <div id="quickDateBar" class="flex flex-wrap items-center gap-1.5"></div>
+    </section>
+
+    <!-- DASHBOARD VIEW (Strictly Requested Columns) -->
+    <div id="dashboardView" class="space-y-6">
+      <!-- Latar Belakang & Tujuan Survei -->
+      <section aria-label="Latar Belakang dan Tujuan Survei" class="card-panel p-4 sm:p-5 border-l-4 border-l-[#D90429]">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-7 space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-[#D90429] border border-rose-200">
+                Tentang Survei
+              </span>
+              <h2 class="text-sm font-extrabold text-slate-900">Survei Dampak Ekonomi Bazar UMKM &amp; Kuliner</h2>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Usaha mikro, kecil, dan menengah (UMKM) memegang peran penting dalam menggerakkan ekonomi masyarakat. Penyelenggaraan bazar <strong>Gebyar Semarak Merah Putih 2026</strong> di Kabupaten Bengkulu Tengah menjadi sarana promosi sekaligus ruang pemasaran yang mempertemukan pedagang dengan konsumen, sekaligus memicu aktivitas ekonomi lanjutan mulai dari pembelian bahan baku, jasa transportasi, penyerapan tenaga kerja, hingga konsumsi pengunjung di sekitar lokasi.
+            </p>
+          </div>
+          <div class="lg:col-span-5 bg-slate-50/90 border border-slate-200/80 rounded-xl p-3 space-y-1">
+            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-800">Tujuan Pemantauan</p>
+            <ul class="text-[11.5px] text-slate-600 space-y-1 list-disc list-inside leading-snug">
+              <li>Mengidentifikasi karakteristik dan pola kunjungan konsumen.</li>
+              <li>Mengukur pendapatan, biaya usaha, serta intensitas transaksi harian pedagang.</li>
+              <li>Memetakan partisipasi UMKM lokal, belanja produk lokal, dan kepuasan pengunjung.</li>
+              <li>Menyediakan bahan evaluasi bazar dan perumusan program pengembangan UMKM daerah.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Strip -->
+      <section aria-label="Ringkasan Indikator Utama" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-panel kpi-accent-red p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <span>Pendapatan Harian</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-red-600"></i>
+          </div>
+          <div id="kpiPendapatan" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">Rp 0</div>
+          <p id="kpiPendapatanSub" class="mt-1 text-xs text-slate-500 tabular-nums">-</p>
+        </div>
+
+        <div class="card-panel kpi-accent-navy p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <span>Pengeluaran Harian</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-slate-700"></i>
+          </div>
+          <div id="kpiPengeluaran" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">Rp 0</div>
+          <p id="kpiPengeluaranSub" class="mt-1 text-xs text-slate-500 tabular-nums">-</p>
+        </div>
+
+        <div class="card-panel kpi-accent-green p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <span>Jumlah Transaksi</span>
+            <i data-lucide="receipt" class="w-4 h-4 text-emerald-700"></i>
+          </div>
+          <div id="kpiTransaksi" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">0</div>
+          <p id="kpiTransaksiSub" class="mt-1 text-xs text-slate-500 tabular-nums">-</p>
+        </div>
+
+        <div class="card-panel kpi-accent-blue p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <span>Pengunjung &amp; Produk Lokal</span>
+            <i data-lucide="users" class="w-4 h-4 text-blue-700"></i>
+          </div>
+          <div id="kpiPengunjung" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">0 Orang</div>
+          <p id="kpiPengunjungSub" class="mt-1 text-xs text-slate-500 tabular-nums">-</p>
+        </div>
+      </section>
+
+      <!-- Charts Row 1: Pelaku Usaha (Pendapatan, Pengeluaran, Transaksi per Hari & Jenis Usaha) -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card-panel p-5 lg:col-span-2">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Pendapatan, Pengeluaran &amp; Transaksi Harian</h2>
+              <p class="chart-hint">Rekap harian pelaku usaha berdasarkan tanggal</p>
+            </div>
+            <select data-chart-date="usahaHarian" aria-label="Tanggal Grafik Usaha Harian" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartUsahaHarian"></canvas>
+          </div>
+        </div>
+
+        <div class="card-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Komposisi Jenis Usaha</h2>
+              <p class="chart-hint">Sebaran kategori usaha peserta bazar</p>
+            </div>
+            <select data-chart-date="jenisUsaha" aria-label="Tanggal Grafik Jenis Usaha" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartJenisUsaha"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Row 2: Pengunjung (Beli Produk Lokal & Nilai Lokal + Kepuasan) -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card-panel p-5 lg:col-span-2">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Belanja Produk UMKM Lokal Pengunjung</h2>
+              <p class="chart-hint">Perbandingan jumlah pembeli &amp; total nilai produk lokal per tanggal</p>
+            </div>
+            <select data-chart-date="produkLokal" aria-label="Tanggal Grafik Produk Lokal" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartProdukLokal"></canvas>
+          </div>
+        </div>
+
+        <div class="card-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Indeks Kepuasan Pengunjung</h2>
+              <p class="chart-hint">Penilaian kepuasan pengunjung bazar</p>
+            </div>
+            <select data-chart-date="kepuasanPg" aria-label="Tanggal Grafik Kepuasan" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartKepuasanPg"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Row 3: Jenis Kelamin & Umur + Lama Kunjungan -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Demografi Pengunjung (Jenis Kelamin &amp; Kelompok Umur)</h2>
+              <p class="chart-hint">Distribusi umur pengunjung menurut jenis kelamin</p>
+            </div>
+            <select data-chart-date="demografiPg" aria-label="Tanggal Grafik Demografi" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartDemografiPg"></canvas>
+          </div>
+        </div>
+
+        <div class="card-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Lama Kunjungan Pengunjung</h2>
+              <p class="chart-hint">Distribusi durasi kunjungan di lokasi bazar (jam &amp; menit)</p>
+            </div>
+            <select data-chart-date="lamaKunjungan" aria-label="Tanggal Grafik Lama Kunjungan" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartLamaKunjungan"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Row 4: Tujuan & Domisili Kabupaten -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Tujuan Kunjungan Bazar</h2>
+              <p class="chart-hint">Alasan utama pengunjung mendatangi bazar</p>
+            </div>
+            <select data-chart-date="tujuanPg" aria-label="Tanggal Grafik Tujuan" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartTujuanPg"></canvas>
+          </div>
+        </div>
+
+        <div class="card-panel p-5">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Asal Domisili Pengunjung (Kabupaten / Kota)</h2>
+              <p class="chart-hint">Sebaran wilayah asal pengunjung bazar</p>
+            </div>
+            <select data-chart-date="domisiliPg" aria-label="Tanggal Grafik Domisili" class="chart-date-select text-[11px] font-medium bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500"></select>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartDomisiliPg"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- INFOGRAFIS VIEW (A4 Landscape Full Design · Latar Kabupaten Bengkulu Tengah, Pasar Malam, UMKM) -->
+    <section id="infografisView" class="hidden" aria-label="Infografis Dampak Ekonomi">
+      <div class="infografis-canvas">
+        <div class="h-3.5 w-full bg-repeat-x bg-cover" style="background-image: url('img/grand-design-batik.jpg');"></div>
+
+        <!-- Scenic Bengkulu Tengah Pasar Malam & UMKM Illustration Banner (Unobstructed) -->
+        <div class="relative overflow-hidden border-b-4 border-amber-400">
+          <img src="img/bengkulu-tengah-bazar.jpg" alt="Suasana Bazar UMKM dan Pasar Malam Berlatar Pegunungan Kabupaten Bengkulu Tengah" class="w-full h-60 sm:h-72 object-cover object-center" />
+          <div class="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-900/20 to-transparent"></div>
+          <div class="absolute inset-0 p-4 sm:p-6 flex flex-col justify-between">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <img src="img/logo-bps.png" alt="Logo BPS Kabupaten Bengkulu Tengah" class="h-12 w-auto object-contain bg-white/95 p-1.5 rounded-xl shadow-md" />
+                <div>
+                  <p class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300 drop-shadow">
+                    BPS Kabupaten Bengkulu Tengah · Gebyar Semarak Merah Putih 2026
+                  </p>
+                  <h2 class="text-xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight drop-shadow">
+                    DAMPAK EKONOMI BAZAR UMKM &amp; KULINER
+                  </h2>
+                  <p id="infoPeriodeLabel" class="text-xs font-semibold text-rose-200 mt-0.5 drop-shadow">
+                    Periode Data: Semua Hari Kegiatan
+                  </p>
+                </div>
+              </div>
+              <div class="no-print">
+                <select id="infoDateSelect" aria-label="Pilih Tanggal Infografis" class="text-xs font-semibold bg-white/95 text-slate-900 border border-white/40 rounded-xl px-3 py-2 shadow focus:outline-none focus:ring-2 focus:ring-red-500">
+                  <option value="ALL">Semua Tanggal</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/25 text-[10px] font-semibold text-amber-200 shadow">
+                Kabupaten Bengkulu Tengah · Provinsi Bengkulu
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Narrative Introduction Placed Above the 5 Steps (with Background from Report) -->
+        <div class="px-5 pt-3.5 pb-1 info-narrative-wrap">
+          <div class="bg-slate-900/85 border border-white/20 rounded-xl px-4 py-2.5 text-white">
+            <p class="text-[10.5px] font-bold uppercase tracking-wider text-amber-300 mb-0.5">Mengenal Kegiatan &amp; Konsep Survei Terintegrasi</p>
+            <p class="text-[11.5px] text-slate-100 leading-snug">
+              Usaha mikro, kecil, dan menengah (UMKM) berperan penting dalam menggerakkan ekonomi masyarakat. Penyelenggaraan bazar <strong>Gebyar Semarak Merah Putih 2026</strong> menjadi ruang promosi dan pemasaran yang mempertemukan pelaku UMKM kuliner, kerajinan, dan pasar malam di Kabupaten Bengkulu Tengah, sekaligus memicu aktivitas ekonomi lanjutan mulai dari pengadaan bahan baku, jasa transportasi, penyerapan tenaga kerja, hingga konsumsi di sekitar lokasi. Tim BPS mencatat aktivitas harian pedagang serta pengalaman berkunjung masyarakat secara digital sebagai bahan evaluasi daerah dan pengembangan UMKM.
+            </p>
+          </div>
+        </div>
+
+        <!-- 5-Step Integrated Survey Concept -->
+        <div class="px-5 pt-2.5 pb-1.5">
+          <div class="info-print-grid-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-[10.5px]">
+            <div class="infografis-step border-t-4 border-t-[#0F766E]">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-[#0F766E] text-white font-bold text-[9.5px] mb-1">1. PERSIAPAN</span>
+              <p class="text-slate-600 leading-snug">Pemetaan lapak &amp; pasar UMKM di Bengkulu Tengah.</p>
+            </div>
+            <div class="infografis-step border-t-4 border-t-[#D97706]">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-[#D97706] text-white font-bold text-[9.5px] mb-1">2. PENDATAAN DIGITAL</span>
+              <p class="text-slate-600 leading-snug">Wawancara pelaku usaha &amp; pengisian QR pengunjung.</p>
+            </div>
+            <div class="infografis-step border-t-4 border-t-[#D90429]">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-[#D90429] text-white font-bold text-[9.5px] mb-1">3. VALIDASI OTOMATIS</span>
+              <p class="text-slate-600 leading-snug">Saring data uji coba &amp; jaga kerahasiaan identitas.</p>
+            </div>
+            <div class="infografis-step border-t-4 border-t-[#0093DD]">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-[#0093DD] text-white font-bold text-[9.5px] mb-1">4. KOMPUTASI TERPUSAT</span>
+              <p class="text-slate-600 leading-snug">Hitung pendapatan, biaya, transaksi, &amp; belanja lokal.</p>
+            </div>
+            <div class="infografis-step border-t-4 border-t-[#7BC142]">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-[#7BC142] text-white font-bold text-[9.5px] mb-1">5. DISEMINASI PENUTUPAN</span>
+              <p class="text-slate-600 leading-snug">Visual ringkas untuk evaluasi &amp; kebijakan daerah.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Highlight Pedestals -->
+        <div class="px-5 py-1.5">
+          <div class="info-print-grid-4 grid grid-cols-2 lg:grid-cols-4 gap-3 text-left">
+            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#D90429;">
+              <p class="text-[10px] uppercase tracking-wider text-rose-300 font-bold">Pendapatan Harian UMKM</p>
+              <p id="infoPendapatan" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">Rp 0</p>
+              <p id="infoPendapatanSub" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
+            </div>
+            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#F7941D;">
+              <p class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Pengeluaran &amp; Transaksi</p>
+              <p id="infoPengeluaran" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">Rp 0</p>
+              <p id="infoTransaksiSub" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
+            </div>
+            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#0093DD;">
+              <p class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Belanja Produk Lokal</p>
+              <p id="infoNilaiLokal" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">Rp 0</p>
+              <p id="infoBeliLokal" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
+            </div>
+            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#7BC142;">
+              <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Pengunjung &amp; Kepuasan</p>
+              <p id="infoIkp" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">0%</p>
+              <p id="infoIkpDetail" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dimensional Infographic Visuals + Insight Captions -->
+        <div class="px-5 py-2.5 space-y-3">
+          <div class="info-print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Pendapatan Harian Pelaku UMKM</h3>
+              <div id="infoDimPendapatan" class="w-full"></div>
+              <p id="infoInsightPendapatan" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
+            </div>
+
+            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Komposisi Kategori Jenis Usaha</h3>
+              <div id="infoDimJenisUsaha" class="w-full"></div>
+              <p id="infoInsightJenisUsaha" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
+            </div>
+
+            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Tingkat Kepuasan Pengunjung</h3>
+              <div id="infoDimKepuasan" class="w-full"></div>
+              <p id="infoInsightKepuasan" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
+            </div>
+          </div>
+
+          <div class="info-print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Distribusi Umur Pengunjung</h3>
+              <div id="infoDimUmur" class="w-full"></div>
+              <p id="infoInsightUmur" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
+            </div>
+
+            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Durasi Kunjungan di Area Bazar</h3>
+              <div id="infoDimDurasi" class="w-full"></div>
+              <p id="infoInsightDurasi" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
+            </div>
+
+            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
+              <div>
+                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1.5">Domisili &amp; Tujuan Pengunjung</h3>
+                <div id="infoDimDomTujuan" class="space-y-1.5 text-[11px]"></div>
+              </div>
+              <p id="infoInsightDomTujuan" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-3.5 w-full bg-repeat-x bg-cover" style="background-image: url('img/grand-design-batik.jpg');"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-transparent py-4 text-center text-xs text-slate-600">
+    © BPS Kabupaten Bengkulu Tengah · Gebyar Semarak Merah Putih
+  </footer>
+
+  <!-- Live Sync Settings Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Pengaturan Sinkronisasi Live (Apps Script)</h3>
+        <button id="closeSyncModalBtn" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Tempel URL Web App Google Apps Script (berakhiran <code>/exec</code>) yang sudah memuat fungsi <code>doGet(e)</code>. Saat dibuka di GitHub Pages, dashboard akan otomatis memperbarui grafik setiap kali ada data baru di Spreadsheet.
+      </p>
+      <div class="space-y-2">
+        <label for="appsScriptInput" class="block text-xs font-semibold text-slate-700">URL Web App Apps Script (/exec)</label>
+        <input id="appsScriptInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500" />
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+        <input id="autoRefreshCheck" type="checkbox" class="rounded border-slate-300 text-red-600 focus:ring-red-500" />
+        Aktifkan pembaruan otomatis setiap 60 detik
+      </label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="saveSyncModalBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition">
+          Simpan &amp; Sinkronkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden"></div>
+
+  <script src="js/dashboard-data.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
