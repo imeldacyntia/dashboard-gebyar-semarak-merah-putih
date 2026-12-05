@@ -3,7 +3,6 @@
 
   const STORAGE_KEY_URL = 'gebyar_dashboard_apps_script_url';
   const STORAGE_KEY_AUTO = 'gebyar_dashboard_auto_refresh';
-  const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz5Qn9VFeNqgjKBu6V9aWZSZTwMi4_qR9wDlgDdw8G06eWkRFIkFLo4cMoRYd45Gsqxow/exec';
   const EVENT_DATES_DEC = [
     '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05',
     '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'
@@ -12,19 +11,19 @@
   const state = {
     raw: null,
     sourceMode: 'fallback',
-    appsScriptUrl: DEFAULT_APPS_SCRIPT_URL,
+    appsScriptUrl: 'https://script.google.com/macros/s/AKfycbz5Qn9VFeNqgjKBu6V9aWZSZTwMi4_qR9wDlgDdw8G06eWkRFIkFLo4cMoRYd45Gsqxow/exec',
     autoRefresh: true,
     autoTimer: null,
     dateFilter: 'ALL',
     chartDates: {
-      usahaHarian: 'GLOBAL',
-      jenisUsaha: 'GLOBAL',
-      produkLokal: 'GLOBAL',
-      kepuasanPg: 'GLOBAL',
-      demografiPg: 'GLOBAL',
-      lamaKunjungan: 'GLOBAL',
-      tujuanPg: 'GLOBAL',
-      domisiliPg: 'GLOBAL'
+      usahaHarian: 'ALL',
+      jenisUsaha: 'ALL',
+      produkLokal: 'ALL',
+      kepuasanPg: 'ALL',
+      demografiPg: 'ALL',
+      lamaKunjungan: 'ALL',
+      tujuanPg: 'ALL',
+      domisiliPg: 'ALL'
     },
     viewMode: 'dashboard',
     charts: {}
@@ -151,8 +150,7 @@
   }
 
   function getDataForChart(chartKey) {
-    const sel = state.chartDates[chartKey] || 'GLOBAL';
-    const effDate = sel === 'GLOBAL' ? state.dateFilter : sel;
+    const effDate = state.chartDates[chartKey] || state.dateFilter;
     return getCleanData(effDate);
   }
 
@@ -181,6 +179,7 @@
       quickBar.querySelectorAll('[data-quick-date]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.dateFilter = btn.getAttribute('data-quick-date');
+          Object.keys(state.chartDates).forEach(k => { state.chartDates[k] = state.dateFilter; });
           renderAll();
         });
       });
@@ -200,16 +199,15 @@
 
     document.querySelectorAll('[data-chart-date]').forEach(sel => {
       const key = sel.getAttribute('data-chart-date');
-      const cur = state.chartDates[key] || 'GLOBAL';
-      const globalText = state.dateFilter === 'ALL' ? 'Semua' : formatIndoDate(state.dateFilter).replace(' 2026', '');
-      sel.innerHTML = `<option value="GLOBAL">Ikuti Utama (${globalText})</option><option value="ALL">Semua Tanggal</option>`;
+      const cur = state.chartDates[key] || 'ALL';
+      sel.innerHTML = '<option value="ALL">Semua Tanggal</option>';
       EVENT_DATES_DEC.forEach(d => {
         const opt = document.createElement('option');
         opt.value = d;
         opt.textContent = formatIndoDate(d);
         sel.appendChild(opt);
       });
-      sel.value = (cur === 'GLOBAL' || cur === 'ALL' || EVENT_DATES_DEC.includes(cur)) ? cur : 'GLOBAL';
+      sel.value = (cur === 'ALL' || EVENT_DATES_DEC.includes(cur)) ? cur : 'ALL';
     });
   }
 
@@ -240,6 +238,7 @@
 
     setText('kpiPengunjung', `${d.pengunjung.length.toLocaleString('id-ID')} Orang`);
     setText('kpiPengunjungSub', `${beliLokalCount} beli lokal (${formatCompactRp(totalLokal)}) · Durasi ${durJam}j ${durMin}m`);
+
   }
 
   function destroyChart(key) {
@@ -251,8 +250,7 @@
 
   function renderChartUsahaHarian() {
     if (typeof Chart === 'undefined') return;
-    const sel = state.chartDates.usahaHarian || 'GLOBAL';
-    const effDate = sel === 'GLOBAL' ? state.dateFilter : sel;
+    const effDate = state.chartDates.usahaHarian || state.dateFilter;
     const d = getCleanData('ALL');
     destroyChart('usahaHarian');
 
@@ -324,8 +322,7 @@
 
   function renderChartProdukLokal() {
     if (typeof Chart === 'undefined') return;
-    const sel = state.chartDates.produkLokal || 'GLOBAL';
-    const effDate = sel === 'GLOBAL' ? state.dateFilter : sel;
+    const effDate = state.chartDates.produkLokal || state.dateFilter;
     const d = getCleanData('ALL');
     destroyChart('produkLokal');
 
@@ -551,6 +548,7 @@
               const y = Math.min(p.y, p.base);
               const h = Math.abs(p.base - p.y);
               if (h < 2) { ctx.restore(); return; }
+              // Top 3D face
               ctx.fillStyle = topColor;
               ctx.beginPath();
               ctx.moveTo(x, y);
@@ -559,6 +557,7 @@
               ctx.lineTo(x + p.width, y);
               ctx.closePath();
               ctx.fill();
+              // Right 3D face
               ctx.fillStyle = sideColor;
               ctx.beginPath();
               ctx.moveTo(x + p.width, y);
@@ -572,6 +571,7 @@
               const w = Math.abs(p.x - p.base);
               const y = p.y - p.height / 2;
               if (w < 2) { ctx.restore(); return; }
+              // Top 3D face
               ctx.fillStyle = topColor;
               ctx.beginPath();
               ctx.moveTo(x0, y);
@@ -580,6 +580,7 @@
               ctx.lineTo(x0 + w, y);
               ctx.closePath();
               ctx.fill();
+              // Right 3D cap
               ctx.fillStyle = sideColor;
               ctx.beginPath();
               ctx.moveTo(x0 + w, y);
@@ -741,6 +742,7 @@
       { front: '#1E293B', top: '#475569', side: '#0F172A' }
     ];
 
+    // 1. Menara Pendapatan per Hari
     const allClean = getCleanData('ALL');
     const datesToShow = state.dateFilter === 'ALL' ? EVENT_DATES_DEC.slice(0, 6) : [state.dateFilter];
     const pendItems = datesToShow.map((dt, i) => ({
@@ -757,6 +759,7 @@
       setHtml('infoInsightPendapatan', 'Belum ada catatan pendapatan harian pada tanggal terpilih.');
     }
 
+    // 2. Silinder Jenis Usaha
     const juMap = {};
     d.identitas.forEach(r => {
       String(r.jenis_usaha_rinci || r.jenis_usaha || 'Lainnya').split(';').map(s => s.trim()).filter(Boolean).forEach(j => {
@@ -774,6 +777,7 @@
       setHtml('infoInsightJenisUsaha', 'Belum ada data kategori usaha pada tanggal terpilih.');
     }
 
+    // 3. Silinder Kepuasan
     const ikpMap = { 'Sangat puas': 0, 'Puas': 0, 'Kurang puas': 0, 'Tidak puas': 0 };
     d.pengunjung.forEach(r => {
       const k = String(r.kepuasan || '').toLowerCase();
@@ -794,6 +798,7 @@
       ? `<strong>${ikpPct}%</strong> pengunjung puas terhadap bazar (${sangatPct}% menyatakan Sangat Puas).`
       : 'Belum ada penilaian kepuasan pengunjung pada tanggal terpilih.');
 
+    // 4. Pilar Kelompok Umur
     const ageBuckets = [
       { label: '<20 th', fn: u => u > 0 && u < 20 },
       { label: '20-29', fn: u => u >= 20 && u <= 29 },
@@ -813,6 +818,7 @@
       ? `Pengunjung terbanyak berada pada kelompok usia produktif <strong>${topAge.label} tahun (${topAge.value} orang)</strong>.`
       : 'Belum ada data demografi umur pada tanggal terpilih.');
 
+    // 5. Pilar Lama Kunjungan
     const durBuckets = [
       { label: '<1 jam', min: 1, max: 59 },
       { label: '1-2 jam', min: 60, max: 119 },
@@ -833,6 +839,7 @@
       ? `Rata-rata lama kunjungan <strong>${Math.floor(avgDur / 60)}j ${avgDur % 60}m</strong>; mayoritas bertahan <strong>${topDur.label}</strong>.`
       : 'Belum ada data lama kunjungan pada tanggal terpilih.');
 
+    // 6. Domisili & Tujuan
     const topEntries = (arr, fn, n) => {
       const m = {};
       arr.forEach(x => { const k = fn(x); if (k) m[k] = (m[k] || 0) + 1; });
@@ -920,16 +927,18 @@
 
   function init() {
     state.raw = window.FALLBACK_SURVEY_DATA || { sheets: { Identitas_Usaha: [], Karakteristik_Usaha: [], Pengunjung: [] } };
-    state.appsScriptUrl = safeStorageGet(STORAGE_KEY_URL, (window.CONFIG && window.CONFIG.APPS_SCRIPT_URL) || DEFAULT_APPS_SCRIPT_URL) || DEFAULT_APPS_SCRIPT_URL;
+    state.appsScriptUrl = safeStorageGet(STORAGE_KEY_URL, (window.CONFIG && window.CONFIG.APPS_SCRIPT_URL) || 'https://script.google.com/macros/s/AKfycbz5Qn9VFeNqgjKBu6V9aWZSZTwMi4_qR9wDlgDdw8G06eWkRFIkFLo4cMoRYd45Gsqxow/exec') || 'https://script.google.com/macros/s/AKfycbz5Qn9VFeNqgjKBu6V9aWZSZTwMi4_qR9wDlgDdw8G06eWkRFIkFLo4cMoRYd45Gsqxow/exec';
     state.autoRefresh = safeStorageGet(STORAGE_KEY_AUTO, 'true') === 'true';
 
     document.getElementById('infoDateSelect')?.addEventListener('change', e => {
       state.dateFilter = e.target.value;
+      Object.keys(state.chartDates).forEach(k => { state.chartDates[k] = state.dateFilter; });
       renderAll();
     });
 
     document.getElementById('dateFilter')?.addEventListener('change', e => {
       state.dateFilter = e.target.value;
+      Object.keys(state.chartDates).forEach(k => { state.chartDates[k] = state.dateFilter; });
       renderAll();
     });
 
@@ -983,9 +992,9 @@
         const exportStyleCss = `
           .export-a4-root { width: 1122px !important; max-width: 1122px !important; height: 794px !important; max-height: 794px !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; margin: 0 !important; overflow: hidden !important; background: linear-gradient(180deg, #DDEEF7 0%, #C6E2D4 22%, #112A3E 48%, #0A1929 100%) !important; }
           .export-a4-root .no-print { display: none !important; }
-          .export-a4-root > .h-3\\.5 { height: 6px !important; flex-shrink: 0 !important; }
+          .export-a4-root > .h-3\.5 { height: 6px !important; flex-shrink: 0 !important; }
           .export-a4-root img.w-full { height: 122px !important; object-fit: cover !important; object-position: center !important; }
-          .export-a4-root .sm\\:p-6 { padding: 8px 16px !important; }
+          .export-a4-root .sm\:p-6 { padding: 8px 16px !important; }
           .export-a4-root h2 { font-size: 19px !important; line-height: 1.15 !important; }
           .export-a4-root .info-narrative-wrap { padding-top: 4px !important; padding-bottom: 2px !important; }
           .export-a4-root .info-narrative-wrap > div { padding: 5px 10px !important; flex-direction: row !important; align-items: center !important; gap: 10px !important; }
@@ -1007,7 +1016,7 @@
           .export-a4-root .bar-3d-track { height: 10px !important; margin-top: 2px !important; }
           .export-a4-root .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 5px !important; }
           .export-a4-root .px-5 { padding-left: 12px !important; padding-right: 12px !important; }
-          .export-a4-root .py-2\\.5, .export-a4-root .pt-2\\.5, .export-a4-root .pb-1\\.5, .export-a4-root .py-1\\.5 { padding-top: 3px !important; padding-bottom: 3px !important; }
+          .export-a4-root .py-2\.5, .export-a4-root .pt-2\.5, .export-a4-root .pb-1\.5, .export-a4-root .py-1\.5 { padding-top: 3px !important; padding-bottom: 3px !important; }
         `;
         let host = null;
         try {
