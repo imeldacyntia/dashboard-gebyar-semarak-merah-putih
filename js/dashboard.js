@@ -493,13 +493,17 @@
       .replace(/\s+/g, ' ')
       .trim();
     if (!clean) return 'Tidak diisi';
-    if (/\btenga+h?\b/.test(clean) || /\bbenteng\b/.test(clean)) {
-      return 'Bengkulu Tengah';
-    }
-    if (clean === 'bengkulu' || clean === 'kota bengkulu' || clean === 'bengkulu kota') {
-      return 'Kota Bengkulu';
-    }
-    return clean.replace(/\b\w/g, c => c.toUpperCase());
+    if (/\btenga+h?\b/.test(clean) || /\bbenteng\b/.test(clean)) return 'Bengkulu Tengah';
+    if (clean === 'bengkulu' || clean === 'kota bengkulu' || clean === 'bengkulu kota') return 'Kota Bengkulu';
+    if (/\bbengkulu utara\b/.test(clean)) return 'Bengkulu Utara';
+    if (/\bbengkulu selatan\b/.test(clean)) return 'Bengkulu Selatan';
+    if (/\bseluma\b/.test(clean)) return 'Seluma';
+    if (/\bkaur\b/.test(clean)) return 'Kaur';
+    if (/\bkepahiang\b/.test(clean)) return 'Kepahiang';
+    if (/\brejang lebong\b/.test(clean)) return 'Rejang Lebong';
+    if (/\blebong\b/.test(clean)) return 'Lebong';
+    if (/\bmukomuko\b/.test(clean)) return 'Mukomuko';
+    return 'Luar Provinsi Bengkulu';
   }
 
   function renderChartDomisiliPg() {
