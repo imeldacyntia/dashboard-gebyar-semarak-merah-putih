@@ -484,13 +484,31 @@
     });
   }
 
+  function normalizeDomisili(val) {
+    const raw = String(val || '').trim();
+    if (!raw) return 'Tidak diisi';
+    const clean = raw
+      .toLowerCase()
+      .replace(/[().,_/]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) return 'Tidak diisi';
+    if (/\btenga+h?\b/.test(clean) || /\bbenteng\b/.test(clean)) {
+      return 'Bengkulu Tengah';
+    }
+    if (clean === 'bengkulu' || clean === 'kota bengkulu' || clean === 'bengkulu kota') {
+      return 'Kota Bengkulu';
+    }
+    return clean.replace(/\b\w/g, c => c.toUpperCase());
+  }
+
   function renderChartDomisiliPg() {
     if (typeof Chart === 'undefined') return;
     const d = getDataForChart('domisiliPg');
     destroyChart('domisiliPg');
     const domMap = {};
     d.pengunjung.forEach(r => {
-      const kab = String(r.dom_kabupaten || 'Tidak diisi').trim() || 'Tidak diisi';
+      const kab = normalizeDomisili(r.dom_kabupaten);
       domMap[kab] = (domMap[kab] || 0) + 1;
     });
     const domEntries = Object.entries(domMap).sort((a, b) => b[1] - a[1]).slice(0, 7);
@@ -508,7 +526,7 @@
         maintainAspectRatio: false,
         layout: { padding: { left: 8, right: 8 } },
         plugins: { legend: { display: false } },
-        scales: { x: { grid: { color: '#F1F5F9' }, ticks: { precision: 0 } }, y: { grid: { display: false }, ticks: { autoSkip: false } } }
+        scales: { x: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { precision: 0, stepSize: 10 } }, y: { grid: { display: false }, ticks: { autoSkip: false } } }
       }
     });
   }
