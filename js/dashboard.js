@@ -752,7 +752,7 @@
     const x2i = cx + rIn * Math.cos(splitAngle), y2i = cy + rIn * Math.sin(splitAngle);
     const x2o = cx + rOut * Math.cos(splitAngle), y2o = cy + rOut * Math.sin(splitAngle);
 
-    return `<svg viewBox="0 0 152 152" class="w-40 h-40 sm:w-44 sm:h-44" style="font-family:'Poppins',sans-serif" xmlns="http://www.w3.org/2000/svg">
+    return `<svg viewBox="0 0 152 152" class="w-32 h-32 sm:w-44 sm:h-44" style="font-family:'Poppins',sans-serif" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="donutRedGrad" x1="0.15" y1="0" x2="0.85" y2="1">
           <stop offset="0%" stop-color="#FF6B6B"/>
