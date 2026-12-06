@@ -252,6 +252,7 @@
         <div class="relative overflow-hidden">
           <img src="img/bengkulu-tengah-bazar-poster.jpg" alt="Suasana Bazar UMKM Gebyar Semarak Merah Putih Kabupaten Bengkulu Tengah" class="w-full aspect-[16/9] object-cover object-center" />
           <div class="absolute inset-0 bg-gradient-to-b from-[#FFFDF7]/35 via-transparent to-transparent pointer-events-none" style="height: 28%;"></div>
+          <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FDF8EE] via-[#FDF8EE]/65 to-transparent pointer-events-none"></div>
           <div class="absolute inset-x-0 top-0 p-3 sm:p-4 flex flex-col items-center text-center">
             <div class="w-full flex justify-end no-print mb-1">
               <select id="infoDateSelect" aria-label="Pilih Tanggal Infografis" class="text-xs font-semibold bg-white/95 text-slate-900 border border-amber-400 rounded-xl px-3 py-1.5 shadow focus:outline-none focus:ring-2 focus:ring-red-600">
@@ -271,9 +272,38 @@
           </div>
         </div>
 
-        <!-- 3 Stepped Gold-Framed 3D Metric Plaques -->
-        <div class="px-4 sm:px-6 -mt-8 relative z-10">
-          <div class="poster-print-3col grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- 3 Stepped Gold-Framed 3D Metric Plaques + Seamless Red-White Ribbon & Leaves Transition -->
+        <div class="px-4 sm:px-6 -mt-14 sm:-mt-16 relative z-10 pb-1">
+          <!-- Flowing 3D Red-White Satin Ribbon & Corner Leaves behind plaques -->
+          <svg viewBox="0 0 820 110" preserveAspectRatio="none" class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-24 z-0" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="trRed" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#991B1B"/><stop offset="20%" stop-color="#DC2626"/><stop offset="50%" stop-color="#B91C1C"/><stop offset="80%" stop-color="#DC2626"/><stop offset="100%" stop-color="#991B1B"/>
+              </linearGradient>
+              <linearGradient id="trWht" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#CBD5E1"/><stop offset="22%" stop-color="#FFFFFF"/><stop offset="50%" stop-color="#F1F5F9"/><stop offset="78%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#CBD5E1"/>
+              </linearGradient>
+              <linearGradient id="leafG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#4D7C0F"/><stop offset="55%" stop-color="#15803D"/><stop offset="100%" stop-color="#14532D"/>
+              </linearGradient>
+            </defs>
+            <!-- Continuous sweeping red-white ribbon behind the 3 plaques -->
+            <path d="M-10 38 C70 68, 175 68, 268 48 C345 32, 475 32, 552 48 C645 68, 750 68, 830 38 L830 72 C750 100, 645 100, 552 80 C475 64, 345 64, 268 80 C175 100, 70 100, -10 72 Z" fill="url(#trRed)"/>
+            <path d="M-10 56 C70 84, 175 84, 268 64 C345 48, 475 48, 552 64 C645 84, 750 84, 830 56 L830 88 C750 112, 645 112, 552 94 C475 78, 345 78, 268 94 C175 112, 70 112, -10 88 Z" fill="url(#trWht)"/>
+            <!-- Left corner tropical leaves -->
+            <g transform="translate(0,48)">
+              <path d="M0 48 C10 22, 28 10, 44 6 C34 26, 22 40, 8 52 Z" fill="url(#leafG)"/>
+              <path d="M8 54 C24 30, 46 24, 62 24 C46 38, 32 48, 16 56 Z" fill="#166534"/>
+              <path d="M0 32 C6 14, 16 4, 28 0 C22 16, 14 28, 4 38 Z" fill="#65A30D"/>
+            </g>
+            <!-- Right corner tropical leaves -->
+            <g transform="translate(820,48) scale(-1,1)">
+              <path d="M0 48 C10 22, 28 10, 44 6 C34 26, 22 40, 8 52 Z" fill="url(#leafG)"/>
+              <path d="M8 54 C24 30, 46 24, 62 24 C46 38, 32 48, 16 56 Z" fill="#166534"/>
+              <path d="M0 32 C6 14, 16 4, 28 0 C22 16, 14 28, 4 38 Z" fill="#65A30D"/>
+            </g>
+          </svg>
+          <div class="poster-print-3col grid grid-cols-1 sm:grid-cols-3 gap-3 relative z-10">
             <div class="relative pt-4 pb-2 px-2 text-center">
               <!-- Stepped Gold Plaque SVG Backdrop -->
               <svg viewBox="0 0 240 124" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
@@ -381,9 +411,9 @@
         <div class="px-4 sm:px-6 pt-5">
           <div class="relative">
             <!-- Ornamen Bunga & Bendera Kiri/Kanan Bawah -->
-            <img src="img/corner-flower-ribbon.png" alt="" aria-hidden="true" class="pointer-events-none absolute -left-6 -bottom-8 w-20 sm:w-24 z-20 drop-shadow-md" />
-            <img src="img/corner-flower-ribbon.png" alt="" aria-hidden="true" class="pointer-events-none absolute -right-6 -bottom-8 w-20 sm:w-24 z-20 drop-shadow-md scale-x-[-1]" />
-            <div class="poster-print-2col grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <img src="img/corner-flower-ribbon.png" alt="" aria-hidden="true" class="pointer-events-none absolute -left-10 sm:-left-11 -bottom-11 w-32 sm:w-36 z-20 drop-shadow-md" />
+            <img src="img/corner-flower-ribbon.png" alt="" aria-hidden="true" class="pointer-events-none absolute -right-10 sm:-right-11 -bottom-11 w-32 sm:w-36 z-20 drop-shadow-md scale-x-[-1]" />
+            <div class="poster-print-2col grid grid-cols-1 sm:grid-cols-2 gap-3.5 relative z-10">
               <div class="poster-chamfer-box relative pt-4 pb-4 pl-6 pr-3.5 flex flex-col">
                 <div class="poster-ribbon-pointed w-11/12 mx-auto -mt-7 mb-2 py-1 px-4 text-center font-extrabold text-xs tracking-wider uppercase">
                   BELANJA PRODUK LOKAL
@@ -437,7 +467,7 @@
         </div>
 
         <!-- Dark Navy 3D Coins Financial Summary Strip -->
-        <div class="px-4 sm:px-6 pt-3">
+        <div class="px-4 sm:px-6 pt-3 relative z-30">
           <div class="poster-navy-strip px-4 py-3 text-white flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-3 flex-1 justify-center">
               <svg viewBox="0 0 92 60" class="w-16 sm:w-20 h-12 sm:h-14 shrink-0 drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)] -ml-1" xmlns="http://www.w3.org/2000/svg">
