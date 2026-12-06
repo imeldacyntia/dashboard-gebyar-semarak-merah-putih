@@ -1,19 +1,85 @@
-Lorem ipsum dolor sit amet consectetur adipiscing elit aute autem. Consequat eligendi cumque consectetur ea facilis illum molestias ut dolorem anim. Consectetur aut sint incididunt officia laborum elit dolores velit. Commodo minim vero quod sint excepturi quis et quos est excepturi ea. Odio accusamus id vero blanditiis dolore aliquip.
+# Dashboard & Infografis Gebyar Semarak Merah Putih 2026
 
-In dolor do duis qui consectetur est id consectetur. Velit mollitia dignissimos in aliquip in. Consequat cum vero rerum mollit veniam dolore.
+Dashboard pemantauan dan infografis dinamis untuk **Survei Dampak Ekonomi Bazar UMKM & Kuliner** pada kegiatan **Gebyar Semarak Merah Putih 2026** (1–10 Desember 2026) oleh **Badan Pusat Statistik (BPS) Kabupaten Bengkulu Tengah**.
 
-Reprehenderit quod nisi omnis provident et. In cum et dolor in id et labore laboris tempor sint eos elit. Deserunt iusto et aute eos facilis sunt ipsum voluptatum minus nostrud dolore. Excepturi possimus et temporibus qui qui voluptatum tempor dolore harum et ex consectetur.
+Proyek ini terhubung langsung ke Google Spreadsheet melalui **Google Apps Script** untuk menampilkan statistik harian pelaku usaha dan pengunjung secara *real-time*, sekaligus menyediakan poster infografis 3D siap cetak ukuran **A4 Portrait**.
 
-Velit animi irure culpa consequatur lorem vero. Assumenda et eum illum corrupti nostrud sit pariatur veniam sunt aliqua cumque. Et dolor vero quod veniam soluta dolorem sunt est similique fugiat irure non. Aute sit vel est dolorem reprehenderit voluptas dolorum similique dolore omnis occaecat.
+---
 
-Iusto ut ut dolore in aliquip sint quis voluptas. Similique officia mollit praesentium harum velit non atque culpa aliquip. Temporibus autem quis dignissimos dolores excepteur iusto officia qui quibusdam repellendus accusamus cumque. Quidem blanditiis repellendus accusamus reprehenderit cupiditate.
+## Tautan Proyek
 
-Similique occaecat est quas dolorum eligendi eum. Nulla enim officia aliqua irure cupidatat velit eu nostrud. Animi rerum cumque minus dolorum nihil minim voluptas nisi ullamco sint.
+- **Dashboard Live (Vercel):** https://bpsbengkulutengah-gebyar-semarak-merah-putih.vercel.app
+- **Repositori GitHub:** https://github.com/imeldacyntia/dashboard-gebyar-semarak-merah-putih
+- **Aplikasi Survei / Kuesioner:** https://bps-bengkulutengah.github.io/Gebyar-semarak-merahputih/
 
-Distinctio quidem exercitation aliqua enim ullamco placeat et ullamco. Et distinctio et officia blanditiis nobis anim cumque et assumenda maxime. Culpa nam ut pariatur labore rerum qui et sed dolor. Et sint exercitation et est laboris id. Non nulla nulla qui distinctio dolor qui eiusmod ut.
+---
 
-Voluptatum ut est est est dignissimos. Qui est ducimus reprehenderit soluta proident ea omnis nisi dolore. Quibusdam id dignissimos occaecat iusto irure quibusdam irure voluptas qui commodo cum dolorem.
+## Fitur Utama
 
-Quis qui cillum et proident dolor occaecat iusto. In est occaecat nam dolore occaecat omnis nulla aute sed assumenda. Dolor aliqua laboris illum deserunt in iusto consectetur qui consequat sed soluta. In repellendus consequatur proident veniam ad aliqua et mollit.
+### 1. Dashboard Interaktif
+- **Ringkasan KPI Utama:** Menampilkan total dan rata-rata Pendapatan Harian, Pengeluaran Harian, Jumlah Transaksi, Jumlah Pengunjung Disurvei, Nilai Belanja Produk Lokal, serta Durasi Kunjungan.
+- **Grafik Analitik Lengkap:**
+  - Tren Pendapatan, Pengeluaran & Transaksi Harian
+  - Komposisi Jenis Usaha Peserta Bazar
+  - Nilai & Pembeli Produk Lokal Harian
+  - Tingkat Kepuasan Pengunjung
+  - Asal Domisili Pengunjung (Kabupaten/Kota) dengan normalisasi otomatis penulisan *Bengkulu Tengah*, *Kota Bengkulu*, kabupaten lain di Provinsi Bengkulu, dan *Luar Provinsi Bengkulu*
+  - Rekap Karakteristik Usaha
+- **Filter Data Harian Otomatis:** Opsi `Semua Tanggal` dan filter per hari otomatis terbuka mengikuti tanggal berjalan (1–10 Desember 2026) tanpa perlu ubah kode saat pergantian hari.
+- **Filter Per Grafik:** Setiap kartu grafik memiliki dropdown tanggal masing-masing yang tersinkronisasi dengan filter utama.
 
-Est deserunt nostrud culpa exercitation quo. Eu animi deleniti nobis minus est eiusmod est occaecat excepteur tempor eiusmod cupiditate. Distinctio laboris quis voluptas dolor tempore. Sint ipsum corrupti molestias dolor ex corrupti.
+### 2. Sinkronisasi Live Google Spreadsheet
+- Mengambil data secara otomatis dari endpoint Web App Google Apps Script (`?action=dashboard`) saat halaman dibuka dan diperbarui otomatis setiap **60 detik**.
+- Tombol **Perbarui Data** tersedia di header untuk sinkronisasi manual kapan saja.
+- Menggunakan *fallback* data snapshot lokal (`js/dashboard-data.js`) jika koneksi ke server sedang terkendala.
+- **Keamanan & Kebersihan Data:** Endpoint Apps Script dan dashboard otomatis menyaring baris uji coba (*testing*) serta tidak mengekspos kolom data pribadi sensitif (seperti nomor HP, email, nama pelaku/pengunjung, atau koordinat perangkat).
+
+### 3. Infografis Poster 3D (Siap Cetak A4)
+- Tab **Infografis** menampilkan poster visual 3D bertema Gebyar Semarak Merah Putih Kabupaten Bengkulu Tengah dengan angka yang mengikuti filter tanggal aktif.
+- Tombol **Cetak / Simpan A4** mendukung unduhan gambar **PNG resolusi tinggi** maupun pencetakan/simpan **PDF 1 halaman A4 Portrait** dengan posisi elemen dan font `Poppins` yang terjaga.
+
+---
+
+## Struktur File Proyek
+
+```text
+.
+├── index.html                  # Halaman utama aplikasi (Dashboard + Infografis)
+├── dashboard.html              # Salinan halaman utama (kompatibilitas tautan langsung)
+├── README.md                   # Dokumentasi proyek
+├── css/
+│   └── dashboard.css           # Gaya visual dashboard, tema poster 3D, dan aturan @media print A4
+├── js/
+│   ├── dashboard.js            # Logika sinkronisasi Apps Script, filter tanggal, Chart.js, & ekspor PNG/A4
+│   └── dashboard-data.js       # Data snapshot lokal (fallback offline)
+├── img/
+│   ├── bengkulu-tengah-bazar-poster.jpg  # Ilustrasi 3D suasana bazar & Kantor Bupati Bengkulu Tengah
+│   ├── phone-3d-checklist.png            # Ilustrasi HP 3D & pita merah-putih untuk panel Wajib Lapor
+│   ├── corner-flower-ribbon.png          # Ornamen bunga tropis 3D & pita bendera sudut bawah
+│   ├── logo-bps.png                      # Logo resmi BPS Kabupaten Bengkulu Tengah
+│   └── ...                               # Aset gambar pendukung lainnya
+└── apps-script/
+    └── Kode.gs                 # Skrip Google Apps Script (doPost kuesioner & doGet ?action=dashboard)
+```
+
+> **Catatan:** Tersedia juga paket versi file tunggal (`index-tunggal-github.zip`) di mana seluruh CSS, JS, dan aset gambar sudah digabungkan ke dalam satu file `index.html`.
+
+---
+
+## Cara Deploy & Memperbarui
+
+### A. Deploy di GitHub & Vercel (Otomatis)
+1. Unggah atau *push* seluruh isi proyek (atau file `index.html` versi tunggal) ke cabang `main` pada repositori GitHub.
+2. Vercel yang sudah terhubung ke repositori akan otomatis membangun dan menayangkan pembaruan ke URL produksi dalam hitungan detik.
+
+### B. Pengaturan Google Apps Script (`Kode.gs`)
+Jika suatu saat membuat deployment Apps Script baru:
+1. Buka Google Spreadsheet data survei, lalu masuk ke menu **Extensions > Apps Script**.
+2. Pastikan fungsi `doGet(e)` menangani parameter `action === 'dashboard'` untuk mengembalikan JSON dari sheet `Identitas_Usaha`, `Karakteristik_Usaha`, dan `Pengunjung`.
+3. Klik **Deploy > Manage deployments > Edit > Version: New version > Deploy**, lalu salin URL `/exec` terbaru.
+4. Perbarui nilai URL `/exec` pada konstanta default `appsScriptUrl` di `js/dashboard.js`.
+
+---
+
+## Kredit
+© 2026 **BPS Kabupaten Bengkulu Tengah** — Gebyar Semarak Merah Putih.
