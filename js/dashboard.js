@@ -75,6 +75,22 @@
     return formatRp(n);
   }
 
+  function getTodayIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getActiveEventDates(rawDates) {
+    const today = getTodayIso();
+    const fromEvent = EVENT_DATES_DEC.filter(dt => dt <= today);
+    const fromData = (rawDates || []).filter(dt => /^\d{4}-\d{2}-\d{2}$/.test(dt) && dt <= today);
+    const merged = Array.from(new Set([...fromEvent, ...fromData])).sort();
+    return merged.length ? merged : [EVENT_DATES_DEC[0]];
+  }
+
   function formatIndoDate(iso) {
     const parts = String(iso || '').split('-');
     if (parts.length !== 3) return iso;
@@ -118,7 +134,11 @@
       (krAll.length - krValidAll.length) +
       (pgAll.length - pgValidAll.length);
 
-    const matchDate = (r) => targetDate === 'ALL' || String(r.tanggal || '') === targetDate;
+    const todayIso = getTodayIso();
+    const matchDate = (r) => {
+      const t = String(r.tanggal || '');
+      return targetDate === 'ALL' ? (!t || t <= todayIso) : t === targetDate;
+    };
 
     const identitas = idValidAll.filter(matchDate);
     const karakteristik = krValidAll.filter(matchDate).map(r => ({
@@ -135,16 +155,16 @@
         ...r,
         _umur: parseNum(r.umur),
         _durasi_menit: (jam * 60) + menit,
-        _nilai_lokal: parseRp(r.nilai_produk_lokal)
+        _nilai_lokal: parseRp(r.nilai_produk_lokal),
+        _pg_total: parseRp(r.pg_total) || (parseRp(r.pg_makan_minum) + parseRp(r.pg_belanja) + parseRp(r.pg_transport) + parseRp(r.pg_parkir) + parseRp(r.pg_lainnya)) || parseRp(r.nilai_produk_lokal)
       };
     });
 
-    const allDates = Array.from(new Set([
-      ...EVENT_DATES_DEC,
+    const allDates = getActiveEventDates([
       ...idValidAll.map(r => String(r.tanggal || '')).filter(Boolean),
       ...krValidAll.map(r => String(r.tanggal || '')).filter(Boolean),
       ...pgValidAll.map(r => String(r.tanggal || '')).filter(Boolean)
-    ])).sort();
+    ]);
 
     return { identitas, karakteristik, pengunjung, testFilteredCount, allDates };
   }
@@ -155,59 +175,46 @@
   }
 
   function populateAllDateControls(allDates) {
+    const activeDates = getActiveEventDates(allDates);
+    const lastDateLabel = activeDates.length ? formatIndoDate(activeDates[activeDates.length - 1]) : '';
+    const allLabel = 'Semua Tanggal';
+
     const mainSel = document.getElementById('dateFilter');
     if (mainSel) {
-      mainSel.innerHTML = '<option value="ALL">Semua Tanggal</option>';
-      allDates.forEach(d => {
+      mainSel.innerHTML = `<option value="ALL">${allLabel}</option>`;
+      activeDates.forEach(d => {
         const opt = document.createElement('option');
         opt.value = d;
         opt.textContent = formatIndoDate(d);
         mainSel.appendChild(opt);
       });
-      mainSel.value = allDates.includes(state.dateFilter) ? state.dateFilter : 'ALL';
+      mainSel.value = activeDates.includes(state.dateFilter) ? state.dateFilter : 'ALL';
     }
 
-    const quickBar = document.getElementById('quickDateBar');
-    if (quickBar) {
-      const items = [{ value: 'ALL', label: 'Semua' }, ...EVENT_DATES_DEC.map(d => ({ value: d, label: formatIndoDate(d).replace(' 2026', '') }))];
-      quickBar.innerHTML = items.map(it => {
-        const active = state.dateFilter === it.value;
-        return `<button type="button" data-quick-date="${it.value}" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
-          active ? 'bg-[#D90429] text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }">${it.label}</button>`;
-      }).join('');
-      quickBar.querySelectorAll('[data-quick-date]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.dateFilter = btn.getAttribute('data-quick-date');
-          Object.keys(state.chartDates).forEach(k => { state.chartDates[k] = state.dateFilter; });
-          renderAll();
-        });
-      });
-    }
 
     const infoSel = document.getElementById('infoDateSelect');
     if (infoSel) {
-      infoSel.innerHTML = '<option value="ALL">Semua Tanggal</option>';
-      EVENT_DATES_DEC.forEach(d => {
+      infoSel.innerHTML = `<option value="ALL">${allLabel}</option>`;
+      activeDates.forEach(d => {
         const opt = document.createElement('option');
         opt.value = d;
         opt.textContent = formatIndoDate(d);
         infoSel.appendChild(opt);
       });
-      infoSel.value = (state.dateFilter === 'ALL' || EVENT_DATES_DEC.includes(state.dateFilter)) ? state.dateFilter : 'ALL';
+      infoSel.value = (state.dateFilter === 'ALL' || activeDates.includes(state.dateFilter)) ? state.dateFilter : 'ALL';
     }
 
     document.querySelectorAll('[data-chart-date]').forEach(sel => {
       const key = sel.getAttribute('data-chart-date');
       const cur = state.chartDates[key] || 'ALL';
-      sel.innerHTML = '<option value="ALL">Semua Tanggal</option>';
-      EVENT_DATES_DEC.forEach(d => {
+      sel.innerHTML = `<option value="ALL">${allLabel}</option>`;
+      activeDates.forEach(d => {
         const opt = document.createElement('option');
         opt.value = d;
         opt.textContent = formatIndoDate(d);
         sel.appendChild(opt);
       });
-      sel.value = (cur === 'ALL' || EVENT_DATES_DEC.includes(cur)) ? cur : 'ALL';
+      sel.value = (cur === 'ALL' || activeDates.includes(cur)) ? cur : 'ALL';
     });
   }
 
@@ -254,7 +261,7 @@
     const d = getCleanData('ALL');
     destroyChart('usahaHarian');
 
-    const datesToShow = effDate === 'ALL' ? EVENT_DATES_DEC : [effDate];
+    const datesToShow = effDate === 'ALL' ? getActiveEventDates(d.allDates) : [effDate];
     const pendArr = datesToShow.map(dt => d.karakteristik.filter(r => r.tanggal === dt).reduce((s, r) => s + r._pendapatan, 0));
     const pengArr = datesToShow.map(dt => d.karakteristik.filter(r => r.tanggal === dt).reduce((s, r) => s + r._pengeluaran, 0));
     const trxArr = datesToShow.map(dt => d.karakteristik.filter(r => r.tanggal === dt).reduce((s, r) => s + r._trx, 0));
@@ -326,7 +333,7 @@
     const d = getCleanData('ALL');
     destroyChart('produkLokal');
 
-    const datesToShow = effDate === 'ALL' ? EVENT_DATES_DEC : [effDate];
+    const datesToShow = effDate === 'ALL' ? getActiveEventDates(d.allDates) : [effDate];
     const nilaiArr = datesToShow.map(dt => d.pengunjung.filter(r => r.tanggal === dt).reduce((s, r) => s + r._nilai_lokal, 0));
     const yaArr = datesToShow.map(dt => d.pengunjung.filter(r => r.tanggal === dt && String(r.beli_produk_lokal).toLowerCase() === 'ya').length);
 
@@ -729,173 +736,111 @@
     return svg;
   }
 
+  function svgPosterDonut(pct) {
+    const r = 51, cx = 76, cy = 72, sw = 26;
+    const c = 2 * Math.PI * r;
+    const redLen = (pct / 100) * c;
+    const goldLen = Math.max(0, c - redLen);
+    const goldPct = Math.max(0, 100 - pct);
+    const splitAngle = -Math.PI / 2 - (goldPct / 100) * 2 * Math.PI;
+    const midAngle = -Math.PI / 2 - (goldPct / 100) * Math.PI;
+    const gx = cx + r * Math.cos(midAngle);
+    const gy = cy + r * Math.sin(midAngle);
+    const rIn = r - sw / 2, rOut = r + sw / 2;
+    const x1i = cx + rIn * Math.cos(-Math.PI / 2), y1i = cy + rIn * Math.sin(-Math.PI / 2);
+    const x1o = cx + rOut * Math.cos(-Math.PI / 2), y1o = cy + rOut * Math.sin(-Math.PI / 2);
+    const x2i = cx + rIn * Math.cos(splitAngle), y2i = cy + rIn * Math.sin(splitAngle);
+    const x2o = cx + rOut * Math.cos(splitAngle), y2o = cy + rOut * Math.sin(splitAngle);
+
+    return `<svg viewBox="0 0 152 152" class="w-40 h-40 sm:w-44 sm:h-44" style="font-family:'Poppins',sans-serif" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="donutRedGrad" x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stop-color="#FF6B6B"/>
+          <stop offset="35%" stop-color="#DC2626"/>
+          <stop offset="78%" stop-color="#B91C1C"/>
+          <stop offset="100%" stop-color="#6B0F1A"/>
+        </linearGradient>
+        <linearGradient id="donutGoldGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FEF3C7"/>
+          <stop offset="50%" stop-color="#FCD34D"/>
+          <stop offset="100%" stop-color="#D97706"/>
+        </linearGradient>
+        <linearGradient id="donutBevelTop" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.68)"/>
+          <stop offset="55%" stop-color="rgba(255,255,255,0.08)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0.28)"/>
+        </linearGradient>
+        <filter id="donutShadow" x="-18%" y="-15%" width="136%" height="140%">
+          <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#450A0A" flood-opacity="0.38"/>
+        </filter>
+      </defs>
+      <g filter="url(#donutShadow)">
+        <!-- 3D Extruded Depth Rim -->
+        <circle cx="${cx}" cy="${cy + 6}" r="${r}" fill="none" stroke="#78350F" stroke-width="${sw}" transform="rotate(-90 ${cx} ${cy + 6})"/>
+        <circle cx="${cx}" cy="${cy + 6}" r="${r}" fill="none" stroke="#6B0F1A" stroke-width="${sw}" stroke-dasharray="${redLen} ${goldLen}" transform="rotate(-90 ${cx} ${cy + 6})"/>
+        <!-- Main 3D Top Ring -->
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#donutGoldGrad)" stroke-width="${sw}" transform="rotate(-90 ${cx} ${cy})"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#donutRedGrad)" stroke-width="${sw}" stroke-dasharray="${redLen} ${goldLen}" transform="rotate(-90 ${cx} ${cy})"/>
+        <!-- 3D Glossy Bevel Overlay -->
+        <circle cx="${cx}" cy="${cy}" r="${r - 2}" fill="none" stroke="url(#donutBevelTop)" stroke-width="${sw - 8}"/>
+        <!-- Outer & Inner 3D Rim Highlights -->
+        <circle cx="${cx}" cy="${cy}" r="${rOut}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+        <circle cx="${cx}" cy="${cy}" r="${rIn}" fill="#FFFDF8" stroke="#7F1D1D" stroke-width="2.2"/>
+        <circle cx="${cx}" cy="${cy}" r="${rIn - 1.5}" fill="none" stroke="#FDE68A" stroke-width="1.2"/>
+        <!-- Crisp 3D Slice Seam Lines -->
+        ${goldPct > 0 && goldPct < 100 ? `
+          <line x1="${x1i.toFixed(1)}" y1="${y1i.toFixed(1)}" x2="${x1o.toFixed(1)}" y2="${y1o.toFixed(1)}" stroke="#450A0A" stroke-width="1.8"/>
+          <line x1="${x2i.toFixed(1)}" y1="${y2i.toFixed(1)}" x2="${x2o.toFixed(1)}" y2="${y2o.toFixed(1)}" stroke="#450A0A" stroke-width="1.8"/>
+        ` : ''}
+      </g>
+      ${goldPct >= 4 ? `<text x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="'Poppins', 'Plus Jakarta Sans', sans-serif" font-size="11.5" font-weight="700" letter-spacing="-0.2" fill="#1E293B" paint-order="stroke" stroke="rgba(254,243,199,0.55)" stroke-width="1.2" stroke-linejoin="round">${goldPct}%</text>` : ''}
+      <text x="${cx}" y="${cy + 10.5}" text-anchor="middle" font-family="Poppins, sans-serif" font-size="27" font-weight="800" fill="#7F1D1D" opacity="0.25">${pct}%</text>
+      <text x="${cx}" y="${cy + 9}" text-anchor="middle" font-family="Poppins, sans-serif" font-size="27" font-weight="800" fill="#B91C1C">${pct}%</text>
+    </svg>`;
+  }
+
   function renderInfografis(d) {
-    const periodeText = state.dateFilter === 'ALL'
-      ? 'Periode Data: Semua Hari Kegiatan (1–10 Desember 2026)'
-      : `Periode Data: ${formatIndoDate(state.dateFilter)}`;
+    const activeDates = getActiveEventDates(d.allDates);
+    const lastDt = activeDates[activeDates.length - 1];
+    const targetDt = state.dateFilter === 'ALL' ? lastDt : state.dateFilter;
+    const periodeText = `per ${formatIndoDate(targetDt).replace(' Des ', ' Desember ')}`;
     setText('infoPeriodeLabel', periodeText);
+    setText('infoFooterPeriode', periodeText);
 
-    const totalPendapatan = d.karakteristik.reduce((s, r) => s + r._pendapatan, 0);
-    const totalPengeluaran = d.karakteristik.reduce((s, r) => s + r._pengeluaran, 0);
-    const totalTrx = d.karakteristik.reduce((s, r) => s + r._trx, 0);
-    const avgPend = d.karakteristik.length ? totalPendapatan / d.karakteristik.length : 0;
+    setText('infoUmkmLapor', d.identitas.length.toLocaleString('id-ID'));
+    setText('infoKarakteristikCount', d.karakteristik.length.toLocaleString('id-ID'));
+    setText('infoPengunjungCount', d.pengunjung.length.toLocaleString('id-ID'));
 
-    const totalLokal = d.pengunjung.reduce((s, r) => s + r._nilai_lokal, 0);
-    const beliLokalCount = d.pengunjung.filter(r => String(r.beli_produk_lokal).toLowerCase() === 'ya').length;
-    const lokalPct = d.pengunjung.length ? Math.round((beliLokalCount / d.pengunjung.length) * 100) : 0;
+    const totalResp = d.pengunjung.length;
+    const beliYa = d.pengunjung.filter(r => String(r.beli_produk_lokal).toLowerCase() === 'ya').length;
+    const beliTidak = Math.max(0, totalResp - beliYa);
+    const lokalPct = totalResp ? Math.round((beliYa / totalResp) * 100) : 0;
+
+    setText('infoBeliYa', beliYa.toLocaleString('id-ID'));
+    setText('infoBeliTidak', beliTidak.toLocaleString('id-ID'));
+    setText('infoTotalResponden1', totalResp.toLocaleString('id-ID'));
+    const donutEl = document.getElementById('infoDonutLokal');
+    if (donutEl) donutEl.innerHTML = svgPosterDonut(lokalPct);
+
     const puasCount = d.pengunjung.filter(r => ['sangat puas', 'puas'].includes(String(r.kepuasan).toLowerCase())).length;
-    const ikpPct = d.pengunjung.length ? Math.round((puasCount / d.pengunjung.length) * 100) : 0;
+    const sangatPuasCount = d.pengunjung.filter(r => String(r.kepuasan).toLowerCase() === 'sangat puas').length;
+    const puasPct = totalResp ? Math.round((puasCount / totalResp) * 100) : 0;
+    const sangatPuasPct = totalResp ? Math.round((sangatPuasCount / totalResp) * 100) : 0;
 
-    setText('infoPendapatan', formatCompactRp(totalPendapatan));
-    setText('infoPendapatanSub', `Rata-rata ${formatCompactRp(avgPend)}/laporan`);
-    setText('infoPengeluaran', formatCompactRp(totalPengeluaran));
-    setText('infoTransaksiSub', `${totalTrx.toLocaleString('id-ID')} transaksi tercatat`);
-    setText('infoNilaiLokal', formatCompactRp(totalLokal));
-    setText('infoBeliLokal', `${lokalPct}% (${beliLokalCount} orang) beli lokal`);
-    setText('infoIkp', `${ikpPct}% Puas`);
-    setText('infoIkpDetail', `${d.pengunjung.length} pengunjung · ${puasCount} puas`);
+    setText('infoPuasPct', `${puasPct}%`);
+    setText('infoSangatPuasPct', `${sangatPuasPct}%`);
+    setText('infoSangatPuasNote', `${sangatPuasPct}% merupakan bagian dari ${puasPct}%.`);
+    const barP = document.getElementById('infoBarPuas');
+    const barSP = document.getElementById('infoBarSangatPuas');
+    if (barP) barP.style.width = `${puasPct}%`;
+    if (barSP) barSP.style.width = `${sangatPuasPct}%`;
 
-    const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    const palette3d = [
-      { front: '#D90429', top: '#FF4D6D', side: '#9E0B23' },
-      { front: '#0093DD', top: '#38BDF8', side: '#0369A1' },
-      { front: '#F7941D', top: '#FBBF24', side: '#B45309' },
-      { front: '#7BC142', top: '#A3E635', side: '#4D7C0F' },
-      { front: '#1E293B', top: '#475569', side: '#0F172A' }
-    ];
+    const totalPengPg = d.pengunjung.reduce((s, r) => s + (r._pg_total || 0), 0);
+    const rataPengPg = totalResp ? Math.round(totalPengPg / totalResp) : 0;
+    setText('infoTotalPengeluaranPg', formatRp(totalPengPg).replace('Rp ', 'Rp'));
+    setText('infoRataPengeluaranPg', formatRp(rataPengPg).replace('Rp ', 'Rp'));
 
-    // 1. Menara Pendapatan per Hari
-    const allClean = getCleanData('ALL');
-    const datesToShow = state.dateFilter === 'ALL' ? EVENT_DATES_DEC.slice(0, 6) : [state.dateFilter];
-    const pendItems = datesToShow.map((dt, i) => ({
-      label: formatIndoDate(dt).replace(' 2026', ''),
-      value: allClean.karakteristik.filter(r => r.tanggal === dt).reduce((s, r) => s + r._pendapatan, 0),
-      ...palette3d[i % palette3d.length]
-    })).filter(x => x.value > 0);
-    const el1 = document.getElementById('infoDimPendapatan');
-    if (el1) el1.innerHTML = svg3DBarChart(pendItems, true);
-    if (pendItems.length) {
-      const topPend = [...pendItems].sort((a, b) => b.value - a.value)[0];
-      setHtml('infoInsightPendapatan', `Puncak pendapatan harian tercatat pada <strong>${topPend.label} (${formatCompactRp(topPend.value)})</strong> dari ${d.karakteristik.length} laporan usaha.`);
-    } else {
-      setHtml('infoInsightPendapatan', 'Belum ada catatan pendapatan harian pada tanggal terpilih.');
-    }
 
-    // 2. Silinder Jenis Usaha
-    const juMap = {};
-    d.identitas.forEach(r => {
-      String(r.jenis_usaha_rinci || r.jenis_usaha || 'Lainnya').split(';').map(s => s.trim()).filter(Boolean).forEach(j => {
-        juMap[j] = (juMap[j] || 0) + 1;
-      });
-    });
-    const juEnt = Object.entries(juMap).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    const el2 = document.getElementById('infoDimJenisUsaha');
-    if (el2) el2.innerHTML = svg3DPieChart(juEnt.map((e, i) => ({ label: e[0], value: e[1], top: palette3d[i].top, side: palette3d[i].side })));
-    if (juEnt.length) {
-      const juTotal = juEnt.reduce((s, e) => s + e[1], 0);
-      const topJuPct = Math.round((juEnt[0][1] / Math.max(1, juTotal)) * 100);
-      setHtml('infoInsightJenisUsaha', `Kategori paling dominan adalah <strong>${juEnt[0][0]} (${topJuPct}%)</strong> dari total ${d.identitas.length} pelaku UMKM terdaftar.`);
-    } else {
-      setHtml('infoInsightJenisUsaha', 'Belum ada data kategori usaha pada tanggal terpilih.');
-    }
-
-    // 3. Silinder Kepuasan
-    const ikpMap = { 'Sangat puas': 0, 'Puas': 0, 'Kurang puas': 0, 'Tidak puas': 0 };
-    d.pengunjung.forEach(r => {
-      const k = String(r.kepuasan || '').toLowerCase();
-      if (k === 'sangat puas') ikpMap['Sangat puas']++;
-      else if (k === 'puas') ikpMap['Puas']++;
-      else if (k === 'kurang puas') ikpMap['Kurang puas']++;
-      else if (k === 'tidak puas') ikpMap['Tidak puas']++;
-    });
-    const el3 = document.getElementById('infoDimKepuasan');
-    if (el3) el3.innerHTML = svg3DPieChart([
-      { label: 'Sangat puas', value: ikpMap['Sangat puas'], top: '#7BC142', side: '#4D7C0F' },
-      { label: 'Puas', value: ikpMap['Puas'], top: '#0093DD', side: '#0369A1' },
-      { label: 'Kurang puas', value: ikpMap['Kurang puas'], top: '#F7941D', side: '#B45309' },
-      { label: 'Tidak puas', value: ikpMap['Tidak puas'], top: '#D90429', side: '#9E0B23' }
-    ]);
-    const sangatPct = d.pengunjung.length ? Math.round((ikpMap['Sangat puas'] / d.pengunjung.length) * 100) : 0;
-    setHtml('infoInsightKepuasan', d.pengunjung.length
-      ? `<strong>${ikpPct}%</strong> pengunjung puas terhadap bazar (${sangatPct}% menyatakan Sangat Puas).`
-      : 'Belum ada penilaian kepuasan pengunjung pada tanggal terpilih.');
-
-    // 4. Pilar Kelompok Umur
-    const ageBuckets = [
-      { label: '<20 th', fn: u => u > 0 && u < 20 },
-      { label: '20-29', fn: u => u >= 20 && u <= 29 },
-      { label: '30-39', fn: u => u >= 30 && u <= 39 },
-      { label: '40-49', fn: u => u >= 40 && u <= 49 },
-      { label: '50+ th', fn: u => u >= 50 }
-    ];
-    const ageItems = ageBuckets.map((b, i) => ({
-      label: b.label,
-      value: d.pengunjung.filter(r => b.fn(r._umur)).length,
-      ...palette3d[i % palette3d.length]
-    }));
-    const el4 = document.getElementById('infoDimUmur');
-    if (el4) el4.innerHTML = svg3DBarChart(ageItems, false);
-    const topAge = [...ageItems].sort((a, b) => b.value - a.value)[0];
-    setHtml('infoInsightUmur', d.pengunjung.length && topAge
-      ? `Pengunjung terbanyak berada pada kelompok usia produktif <strong>${topAge.label} tahun (${topAge.value} orang)</strong>.`
-      : 'Belum ada data demografi umur pada tanggal terpilih.');
-
-    // 5. Pilar Lama Kunjungan
-    const durBuckets = [
-      { label: '<1 jam', min: 1, max: 59 },
-      { label: '1-2 jam', min: 60, max: 119 },
-      { label: '2-4 jam', min: 120, max: 240 },
-      { label: '>4 jam', min: 241, max: 99999 }
-    ];
-    const durItems = durBuckets.map((b, i) => ({
-      label: b.label,
-      value: d.pengunjung.filter(r => r._durasi_menit >= b.min && r._durasi_menit <= b.max).length,
-      ...palette3d[(i + 1) % palette3d.length]
-    }));
-    const el5 = document.getElementById('infoDimDurasi');
-    if (el5) el5.innerHTML = svg3DBarChart(durItems, false);
-    const durValid = d.pengunjung.filter(r => r._durasi_menit > 0);
-    const avgDur = durValid.length ? Math.round(durValid.reduce((s, r) => s + r._durasi_menit, 0) / durValid.length) : 0;
-    const topDur = [...durItems].sort((a, b) => b.value - a.value)[0];
-    setHtml('infoInsightDurasi', durValid.length && topDur
-      ? `Rata-rata lama kunjungan <strong>${Math.floor(avgDur / 60)}j ${avgDur % 60}m</strong>; mayoritas bertahan <strong>${topDur.label}</strong>.`
-      : 'Belum ada data lama kunjungan pada tanggal terpilih.');
-
-    // 6. Domisili & Tujuan
-    const topEntries = (arr, fn, n) => {
-      const m = {};
-      arr.forEach(x => { const k = fn(x); if (k) m[k] = (m[k] || 0) + 1; });
-      return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n);
-    };
-    const topDom = topEntries(d.pengunjung, r => String(r.dom_kabupaten || '').trim(), 2);
-    const tMap = {};
-    d.pengunjung.forEach(r => String(r.tujuan || '').split(';').map(s => s.trim()).filter(Boolean).forEach(t => { tMap[t] = (tMap[t] || 0) + 1; }));
-    const topTujuan = Object.entries(tMap).sort((a, b) => b[1] - a[1]).slice(0, 2);
-    const maxV = Math.max(1, d.pengunjung.length);
-    const renderBar = (prefix, pair, grad) => pair.map(([lbl, cnt]) => {
-      const pct = Math.round((cnt / maxV) * 100);
-      return `<div>
-        <div class="flex justify-between font-semibold text-slate-800 mb-0.5">
-          <span class="truncate pr-2">${prefix}: ${lbl}</span>
-          <span class="tabular-nums text-slate-900">${cnt} (${pct}%)</span>
-        </div>
-        <div class="bar-3d-track"><div class="bar-3d-fill" style="width:${pct}%;background:${grad}"></div></div>
-      </div>`;
-    }).join('');
-
-    const el6 = document.getElementById('infoDimDomTujuan');
-    if (el6) {
-      el6.innerHTML = d.pengunjung.length
-        ? renderBar('Domisili', topDom, 'linear-gradient(90deg,#4D7C0F,#7BC142)') +
-          renderBar('Tujuan', topTujuan, 'linear-gradient(90deg,#0369A1,#0093DD)')
-        : '<p class="text-xs text-slate-400 py-8 text-center">Belum ada data pengunjung pada tanggal ini.</p>';
-    }
-    if (topDom.length && topTujuan.length) {
-      const domPct = Math.round((topDom[0][1] / maxV) * 100);
-      setHtml('infoInsightDomTujuan', `<strong>${domPct}%</strong> pengunjung dari <strong>${topDom[0][0]}</strong>; tujuan utama <strong>${topTujuan[0][0]}</strong>.`);
-    } else {
-      setHtml('infoInsightDomTujuan', 'Belum ada data domisili & tujuan pada tanggal terpilih.');
-    }
   }
 
   function renderAll() {
@@ -1011,85 +956,50 @@
       const dateTag = state.dateFilter === 'ALL' ? 'semua-hari' : state.dateFilter;
       if (target) {
         showToast('Menyiapkan unduhan Infografis A4...');
-        const exportStyleCss = `
-          .export-a4-root { width: 1122px !important; max-width: 1122px !important; height: 794px !important; max-height: 794px !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; margin: 0 !important; overflow: hidden !important; background: linear-gradient(180deg, #DDEEF7 0%, #C6E2D4 22%, #112A3E 48%, #0A1929 100%) !important; }
-          .export-a4-root .no-print { display: none !important; }
-          .export-a4-root > .h-3\.5 { height: 6px !important; flex-shrink: 0 !important; }
-          .export-a4-root img.w-full { height: 122px !important; object-fit: cover !important; object-position: center !important; }
-          .export-a4-root .sm\:p-6 { padding: 8px 16px !important; }
-          .export-a4-root h2 { font-size: 19px !important; line-height: 1.15 !important; }
-          .export-a4-root .info-narrative-wrap { padding-top: 4px !important; padding-bottom: 2px !important; }
-          .export-a4-root .info-narrative-wrap > div { padding: 5px 10px !important; flex-direction: row !important; align-items: center !important; gap: 10px !important; }
-          .export-a4-root .info-narrative-wrap p { font-size: 9px !important; line-height: 1.25 !important; }
-          .export-a4-root .info-print-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; }
-          .export-a4-root .info-print-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
-          .export-a4-root .info-print-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
-          .export-a4-root .infografis-step { padding: 4px 7px !important; font-size: 8.5px !important; line-height: 1.2 !important; }
-          .export-a4-root .kpi-3d-pedestal { padding: 5px 9px !important; transform: none !important; border-bottom-width: 3px !important; }
-          .export-a4-root .kpi-3d-pedestal p { margin-top: 1px !important; font-size: 9px !important; }
-          .export-a4-root .kpi-3d-pedestal .text-lg { font-size: 14px !important; line-height: 1.15 !important; }
-          .export-a4-root .card-3d-panel { padding: 6px 9px !important; border-bottom-width: 3px !important; }
-          .export-a4-root .card-3d-panel h3 { font-size: 10px !important; margin-bottom: 2px !important; }
-          .export-a4-root .card-3d-panel svg.h-36 { height: 88px !important; }
-          .export-a4-root .card-3d-panel svg.h-32 { height: 82px !important; }
-          .export-a4-root .info-insight-note { font-size: 8.5px !important; padding: 3px 6px !important; margin-top: 3px !important; line-height: 1.2 !important; }
-          .export-a4-root .info-grand-design > div { padding: 4px 8px !important; }
-          .export-a4-root .info-grand-design p { font-size: 8.5px !important; line-height: 1.2 !important; }
-          .export-a4-root .bar-3d-track { height: 10px !important; margin-top: 2px !important; }
-          .export-a4-root .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 5px !important; }
-          .export-a4-root .px-5 { padding-left: 12px !important; padding-right: 12px !important; }
-          .export-a4-root .py-2\.5, .export-a4-root .pt-2\.5, .export-a4-root .pb-1\.5, .export-a4-root .py-1\.5 { padding-top: 3px !important; padding-bottom: 3px !important; }
-        `;
-        let host = null;
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (_) {}
+        }
+        const noPrintEls = Array.from(target.querySelectorAll('.no-print'));
+        const prevDisplays = noPrintEls.map(el => el.style.display);
+        const prevWidth = target.style.width;
+        const prevMaxWidth = target.style.maxWidth;
+        noPrintEls.forEach(el => { el.style.display = 'none'; });
+        if (target.offsetWidth < 780) {
+          target.style.width = '820px';
+          target.style.maxWidth = '820px';
+        }
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         try {
           let dataUrl = '';
+          const w = Math.ceil(target.offsetWidth || 820);
+          const h = Math.ceil(target.scrollHeight || 1280);
           if (window.htmlToImage && typeof window.htmlToImage.toPng === 'function') {
-            host = document.createElement('div');
-            host.style.cssText = 'position:fixed;left:-99999px;top:0;width:1122px;height:794px;overflow:hidden;z-index:-1;pointer-events:none;';
-            const st = document.createElement('style');
-            st.textContent = exportStyleCss;
-            host.appendChild(st);
-            const clone = target.cloneNode(true);
-            clone.classList.add('export-a4-root');
-            host.appendChild(clone);
-            document.body.appendChild(host);
-            await new Promise(r => setTimeout(r, 80));
-            dataUrl = await window.htmlToImage.toPng(clone, {
-              width: 1122,
-              height: 794,
-              pixelRatio: 2,
-              backgroundColor: '#0A1929',
-              skipFonts: true
-            });
+            try {
+              dataUrl = await window.htmlToImage.toPng(target, {
+                width: w,
+                height: h,
+                pixelRatio: 2,
+                backgroundColor: '#FDF8EE',
+                skipFonts: false
+              });
+            } catch (_) {
+              dataUrl = await window.htmlToImage.toPng(target, {
+                width: w,
+                height: h,
+                pixelRatio: 2,
+                backgroundColor: '#FDF8EE',
+                skipFonts: true
+              });
+            }
           }
           if (!dataUrl && typeof window.html2canvas === 'function') {
             const canvas = await window.html2canvas(target, {
               scale: 2,
               useCORS: true,
-              backgroundColor: '#0A1929',
-              width: 1122,
-              height: 794,
-              windowWidth: 1280,
-              onclone: (clonedDoc) => {
-                const style = clonedDoc.createElement('style');
-                style.textContent = exportStyleCss + `
-                  #infografisView { display: block !important; width: 1122px !important; height: 794px !important; margin: 0 !important; padding: 0 !important; }
-                  #infografisView .infografis-canvas { width: 1122px !important; max-width: 1122px !important; height: 794px !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; margin: 0 !important; overflow: hidden !important; }
-                  #infografisView .no-print { display: none !important; }
-                  #infografisView .max-w-3xl { backdrop-filter: none !important; max-width: 100% !important; padding: 6px 12px !important; }
-                  #infografisView .infografis-step span { display: inline-block !important; line-height: 1.1 !important; padding: 1px 6px 5px !important; }
-                  #infografisView .truncate, #infografisView span, #infografisView p { overflow: visible !important; text-overflow: clip !important; }
-                  #infografisView #infoDimDomTujuan > div { margin-bottom: 6px !important; }
-                  #infografisView #infoDimDomTujuan .bar-3d-track { margin-top: 5px !important; }
-                `;
-                clonedDoc.head.appendChild(style);
-                const heroImg = clonedDoc.querySelector('#infografisView img.w-full');
-                if (heroImg && heroImg.parentElement) {
-                  const bgDiv = clonedDoc.createElement('div');
-                  bgDiv.style.cssText = `width:100%;height:122px;background-image:url("${heroImg.src}");background-size:cover;background-position:center center;`;
-                  heroImg.parentElement.replaceChild(bgDiv, heroImg);
-                }
-              }
+              backgroundColor: '#FDF8EE',
+              width: w,
+              height: h,
+              windowWidth: Math.max(window.innerWidth || 1024, 1024)
             });
             dataUrl = canvas.toDataURL('image/png');
           }
@@ -1105,15 +1015,17 @@
         } catch (err) {
           showToast('Mengalihkan ke cetak browser...', 'error');
         } finally {
-          if (host && host.parentElement) host.parentElement.removeChild(host);
+          noPrintEls.forEach((el, idx) => { el.style.display = prevDisplays[idx]; });
+          target.style.width = prevWidth;
+          target.style.maxWidth = prevMaxWidth;
         }
       }
       try {
-        let ps = document.getElementById('forceLandscapePageStyle');
+        let ps = document.getElementById('forcePortraitPageStyle');
         if (!ps) {
           ps = document.createElement('style');
-          ps.id = 'forceLandscapePageStyle';
-          ps.textContent = '@page { size: A4 landscape; margin: 0mm; }';
+          ps.id = 'forcePortraitPageStyle';
+          ps.textContent = '@page { size: A4 portrait; margin: 0mm; }';
           document.head.appendChild(ps);
         }
         window.print();
