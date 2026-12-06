@@ -6,7 +6,7 @@
   <title>Gebyar Semarak Merah Putih 2026 · BPS Kab. Bengkulu Tengah</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -14,23 +14,23 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="stylesheet" href="css/dashboard.css" />
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col overflow-x-hidden">
   <div class="merah-putih-ribbon w-full"></div>
 
   <!-- Top Header -->
   <header class="bg-white/60 backdrop-blur-md border-b border-white/50 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-3 shrink-0">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 lg:shrink-0">
         <img src="img/logo-bps.png" alt="Logo BPS Kabupaten Bengkulu Tengah" class="h-11 w-auto object-contain shrink-0" />
         <div>
           <p class="text-[11px] font-bold uppercase tracking-wider text-red-700">BPS Kabupaten Bengkulu Tengah</p>
-          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">
             Gebyar Semarak <span class="text-[#D90429]">Merah Putih</span> 2026
           </h1>
         </div>
       </div>
 
-      <div class="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5">
+      <div class="flex flex-wrap lg:flex-nowrap items-center justify-start sm:justify-end gap-1.5 w-full lg:w-auto">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap shrink-0">
           <span id="syncStatusDot" class="pulse-dot bg-amber-500"></span>
           <span id="syncStatusText">Data Snapshot Lokal</span>
@@ -50,7 +50,7 @@
           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
           Cetak / Simpan
         </button>
-        <button id="openSyncModalBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition whitespace-nowrap shrink-0">
+        <button id="openSyncModalBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition whitespace-nowrap shrink-0">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i>
           Pengaturan Live
         </button>
@@ -60,15 +60,6 @@
 
   <!-- Main Content -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
-
-    <!-- Quick Date Filter Bar (1-10 Desember 2026) -->
-    <section id="quickDateSection" aria-label="Filter Tanggal Harian" class="card-panel px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
-        <i data-lucide="calendar" class="w-4 h-4 text-[#D90429]"></i>
-        <span>Filter Data Harian:</span>
-      </div>
-      <div id="quickDateBar" class="flex flex-wrap items-center gap-1.5"></div>
-    </section>
 
     <!-- DASHBOARD VIEW (Strictly Requested Columns) -->
     <div id="dashboardView" class="space-y-6">
@@ -254,153 +245,274 @@
       </section>
     </div>
 
-    <!-- INFOGRAFIS VIEW (A4 Landscape Full Design · Latar Kabupaten Bengkulu Tengah, Pasar Malam, UMKM) -->
+    <!-- INFOGRAFIS VIEW (A4 Portrait Poster Style) -->
     <section id="infografisView" class="hidden" aria-label="Infografis Dampak Ekonomi">
-      <div class="infografis-canvas">
-        <div class="h-3.5 w-full bg-repeat-x bg-cover" style="background-image: url('img/grand-design-batik.jpg');"></div>
+      <div class="infografis-canvas text-slate-900">
+        <!-- Hero Scene & Festive Title -->
+        <div class="relative overflow-hidden">
+          <img src="img/bengkulu-tengah-bazar-poster.jpg" alt="Suasana Bazar UMKM Gebyar Semarak Merah Putih Kabupaten Bengkulu Tengah" class="w-full aspect-[16/9] object-cover object-center" />
+          <div class="absolute inset-0 bg-gradient-to-b from-[#FFFDF7]/35 via-transparent to-transparent pointer-events-none" style="height: 28%;"></div>
+          <div class="absolute inset-x-0 top-0 p-3 sm:p-4 flex flex-col items-center text-center">
+            <div class="w-full flex justify-end no-print mb-1">
+              <select id="infoDateSelect" aria-label="Pilih Tanggal Infografis" class="text-xs font-semibold bg-white/95 text-slate-900 border border-amber-400 rounded-xl px-3 py-1.5 shadow focus:outline-none focus:ring-2 focus:ring-red-600">
+                <option value="ALL">Semua Tanggal</option>
+              </select>
+            </div>
+            <h2 class="poster-title-3d text-[22px] sm:text-[32px] font-extrabold tracking-tight uppercase leading-[1.08] whitespace-nowrap">
+              GEBYAR SEMARAK<br/>MERAH PUTIH 2026
+            </h2>
+            <div class="mt-1.5 inline-block px-5 py-0.5 rounded-full bg-gradient-to-b from-amber-100 to-amber-200 border-2 border-amber-500 shadow">
+              <span class="text-[11px] sm:text-[13px] font-extrabold uppercase tracking-wider text-slate-900 whitespace-nowrap">KABUPATEN BENGKULU TENGAH</span>
+            </div>
+            <div class="mt-1.5 inline-block px-5 py-1 rounded-full poster-ribbon-red shadow-md">
+              <p class="text-[11px] font-bold leading-tight">Laporan Angka Sementara</p>
+              <p id="infoPeriodeLabel" class="text-[10.5px] font-semibold text-amber-100 leading-tight">Semua Hari (1–10 Desember 2026)</p>
+            </div>
+          </div>
+        </div>
 
-        <!-- Scenic Bengkulu Tengah Pasar Malam & UMKM Illustration Banner (Unobstructed) -->
-        <div class="relative overflow-hidden border-b-4 border-amber-400">
-          <img src="img/bengkulu-tengah-bazar.jpg" alt="Suasana Bazar UMKM dan Pasar Malam Berlatar Pegunungan Kabupaten Bengkulu Tengah" class="w-full h-60 sm:h-72 object-cover object-center" />
-          <div class="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-900/20 to-transparent"></div>
-          <div class="absolute inset-0 p-4 sm:p-6 flex flex-col justify-between">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <img src="img/logo-bps.png" alt="Logo BPS Kabupaten Bengkulu Tengah" class="h-12 w-auto object-contain bg-white/95 p-1.5 rounded-xl shadow-md" />
-                <div>
-                  <p class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300 drop-shadow">
-                    BPS Kabupaten Bengkulu Tengah · Gebyar Semarak Merah Putih 2026
-                  </p>
-                  <h2 class="text-xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight drop-shadow">
-                    DAMPAK EKONOMI BAZAR UMKM &amp; KULINER
-                  </h2>
-                  <p id="infoPeriodeLabel" class="text-xs font-semibold text-rose-200 mt-0.5 drop-shadow">
-                    Periode Data: Semua Hari Kegiatan
-                  </p>
+        <!-- 3 Stepped Gold-Framed 3D Metric Plaques -->
+        <div class="px-4 sm:px-6 -mt-8 relative z-10">
+          <div class="poster-print-3col grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="relative pt-4 pb-2 px-2 text-center">
+              <!-- Stepped Gold Plaque SVG Backdrop -->
+              <svg viewBox="0 0 240 124" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="plaqueGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDE68A"/><stop offset="50%" stop-color="#D97706"/><stop offset="100%" stop-color="#92400E"/></linearGradient>
+                  <linearGradient id="plaqueFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFDF8"/><stop offset="100%" stop-color="#FBF0D9"/></linearGradient>
+                </defs>
+                <!-- 3D Gold Base Plinth -->
+                <rect x="6" y="106" width="228" height="14" rx="7" fill="url(#plaqueGold)"/>
+                <!-- Stepped Gold Outer Frame -->
+                <path d="M14 106 L14 44 Q14 34 26 34 L62 34 L76 20 Q84 14 96 14 L144 14 Q156 14 164 20 L178 34 L214 34 Q226 34 226 44 L226 106 Z" fill="url(#plaqueGold)"/>
+                <!-- Cream Inner Plaque -->
+                <path d="M19 103 L19 46 Q19 39 28 39 L65 39 L79 25 Q86 19 96 19 L144 19 Q154 19 161 25 L175 39 L212 39 Q221 39 221 46 L221 103 Z" fill="url(#plaqueFill)"/>
+              </svg>
+              <div class="relative z-10 flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-b from-amber-100 via-amber-200 to-amber-400 border-2 border-amber-600 flex items-center justify-center -mt-6 mb-0.5 shadow-md">
+                  <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#B91C1C]" fill="currentColor"><path d="M4 6h16l1 4H3l1-4zm0 5h16v9h-2v-6H6v6H4v-9zm5 3v6h6v-6H9z"/></svg>
+                </div>
+                <div id="infoUmkmLapor" class="poster-num-3d text-3xl sm:text-4xl font-extrabold tabular-nums leading-none mt-1">0</div>
+                <p class="text-[10.5px] sm:text-[11px] font-extrabold text-slate-900 mt-1 pb-2.5 whitespace-nowrap">UMKM Melaporkan Data</p>
+              </div>
+            </div>
+            <div class="relative pt-4 pb-2 px-2 text-center">
+              <!-- Stepped Gold Plaque SVG Backdrop -->
+              <svg viewBox="0 0 240 124" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="plaqueGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDE68A"/><stop offset="50%" stop-color="#D97706"/><stop offset="100%" stop-color="#92400E"/></linearGradient>
+                  <linearGradient id="plaqueFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFDF8"/><stop offset="100%" stop-color="#FBF0D9"/></linearGradient>
+                </defs>
+                <!-- 3D Gold Base Plinth -->
+                <rect x="6" y="106" width="228" height="14" rx="7" fill="url(#plaqueGold)"/>
+                <!-- Stepped Gold Outer Frame -->
+                <path d="M14 106 L14 44 Q14 34 26 34 L62 34 L76 20 Q84 14 96 14 L144 14 Q156 14 164 20 L178 34 L214 34 Q226 34 226 44 L226 106 Z" fill="url(#plaqueGold)"/>
+                <!-- Cream Inner Plaque -->
+                <path d="M19 103 L19 46 Q19 39 28 39 L65 39 L79 25 Q86 19 96 19 L144 19 Q154 19 161 25 L175 39 L212 39 Q221 39 221 46 L221 103 Z" fill="url(#plaqueFill)"/>
+              </svg>
+              <div class="relative z-10 flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-b from-amber-100 via-amber-200 to-amber-400 border-2 border-amber-600 flex items-center justify-center -mt-6 mb-0.5 shadow-md">
+                  <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#B91C1C]" fill="currentColor"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM9 11h6v2H9v-2zm0 4h6v2H9v-2z"/></svg>
+                </div>
+                <div id="infoKarakteristikCount" class="poster-num-3d text-3xl sm:text-4xl font-extrabold tabular-nums leading-none mt-1">0</div>
+                <p class="text-[10.5px] sm:text-[11px] font-extrabold text-slate-900 mt-1 pb-2.5 whitespace-nowrap">Data Karakteristik Usaha</p>
+              </div>
+            </div>
+            <div class="relative pt-4 pb-2 px-2 text-center">
+              <!-- Stepped Gold Plaque SVG Backdrop -->
+              <svg viewBox="0 0 240 124" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="plaqueGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDE68A"/><stop offset="50%" stop-color="#D97706"/><stop offset="100%" stop-color="#92400E"/></linearGradient>
+                  <linearGradient id="plaqueFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFDF8"/><stop offset="100%" stop-color="#FBF0D9"/></linearGradient>
+                </defs>
+                <!-- 3D Gold Base Plinth -->
+                <rect x="6" y="106" width="228" height="14" rx="7" fill="url(#plaqueGold)"/>
+                <!-- Stepped Gold Outer Frame -->
+                <path d="M14 106 L14 44 Q14 34 26 34 L62 34 L76 20 Q84 14 96 14 L144 14 Q156 14 164 20 L178 34 L214 34 Q226 34 226 44 L226 106 Z" fill="url(#plaqueGold)"/>
+                <!-- Cream Inner Plaque -->
+                <path d="M19 103 L19 46 Q19 39 28 39 L65 39 L79 25 Q86 19 96 19 L144 19 Q154 19 161 25 L175 39 L212 39 Q221 39 221 46 L221 103 Z" fill="url(#plaqueFill)"/>
+              </svg>
+              <div class="relative z-10 flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-b from-amber-100 via-amber-200 to-amber-400 border-2 border-amber-600 flex items-center justify-center -mt-6 mb-0.5 shadow-md">
+                  <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#B91C1C]" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                </div>
+                <div id="infoPengunjungCount" class="poster-num-3d text-3xl sm:text-4xl font-extrabold tabular-nums leading-none mt-1">0</div>
+                <p class="text-[10.5px] sm:text-[11px] font-extrabold text-slate-900 mt-1 pb-2.5 whitespace-nowrap">Pengunjung Disurvei</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WAJIB PELAPORAN MANDIRI Box (Exact Chamfered Gold Frame + Pointed Ribbons + 3D Phone) -->
+        <div class="px-4 sm:px-6 pt-3">
+          <div class="poster-chamfer-box relative pt-5 pb-4 px-4 sm:px-5">
+            <!-- Top Pointed Ribbon Header -->
+            <div class="poster-ribbon-pointed w-11/12 sm:w-4/5 mx-auto -mt-8 mb-2.5 py-1.5 px-6 text-center font-extrabold text-sm sm:text-base tracking-wider uppercase text-amber-200">
+              WAJIB PELAPORAN MANDIRI
+            </div>
+<div class="flex flex-col sm:flex-row items-center gap-3">
+              <div class="shrink-0 w-44 h-48 sm:w-52 sm:h-56 flex items-center justify-center -ml-3 sm:-ml-4 -my-3">
+                <img src="img/phone-3d-checklist.png" alt="Ilustrasi 3D Pelaporan Mandiri" class="w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(15,23,42,0.22)]" />
+              </div>
+              <div class="flex-1 text-center space-y-2 pr-0 sm:pr-4">
+                <p class="text-xs sm:text-[13px] font-semibold text-slate-900 leading-snug">
+                  Seluruh pelaku usaha wajib mengisi laporan secara mandiri<br class="hidden sm:inline" />
+                  melalui aplikasi yang disediakan oleh<br />
+                  <strong class="text-slate-950 font-extrabold">Badan Pusat Statistik Kabupaten Bengkulu Tengah.</strong>
+                </p>
+                <div class="poster-bar-fade-red w-full py-1 px-4 text-[11px] font-extrabold uppercase tracking-wide text-center">
+                  MENGAPA WAJIB MELAPOR?
+                </div>
+                <ul class="text-xs text-slate-900 font-bold space-y-1.5 text-left pl-2 sm:pl-6">
+                  <li class="flex items-center gap-2"><span class="w-4 h-4 rounded-full poster-sphere-red text-white text-[10px] flex items-center justify-center shrink-0">✓</span>Mengukur dampak ekonomi kegiatan.</li>
+                  <li class="flex items-center gap-2"><span class="w-4 h-4 rounded-full poster-sphere-red text-white text-[10px] flex items-center justify-center shrink-0">✓</span>Menjadi dasar evaluasi dan perbaikan kegiatan.</li>
+                  <li class="flex items-center gap-2"><span class="w-4 h-4 rounded-full poster-sphere-red text-white text-[10px] flex items-center justify-center shrink-0">✓</span>Mendukung penyusunan statistik kegiatan.</li>
+                </ul>
+              </div>
+            </div>
+            <!-- Bottom Pointed Ribbon Bar -->
+            <div class="poster-ribbon-pointed w-full sm:w-11/12 mx-auto mt-3 -mb-6 py-1.5 px-6 text-center font-extrabold text-[11px] sm:text-xs tracking-wide uppercase">
+              BELUM MELAPOR? SEGERA LENGKAPI LAPORAN USAHA ANDA!
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-Column 3D Visual Cards: Belanja Produk Lokal & Kepuasan Responden -->
+        <div class="px-4 sm:px-6 pt-5">
+          <div class="relative">
+            <!-- Ornamen Bunga & Bendera Kiri/Kanan Bawah -->
+            <img src="img/corner-flower-ribbon.png" alt="" aria-hidden="true" class="pointer-events-none absolute -left-6 -bottom-8 w-20 sm:w-24 z-20 drop-shadow-md" />
+            <img src="img/corner-flower-ribbon.png" alt="" aria-hidden="true" class="pointer-events-none absolute -right-6 -bottom-8 w-20 sm:w-24 z-20 drop-shadow-md scale-x-[-1]" />
+            <div class="poster-print-2col grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="poster-chamfer-box relative pt-4 pb-4 pl-6 pr-3.5 flex flex-col">
+                <div class="poster-ribbon-pointed w-11/12 mx-auto -mt-7 mb-2 py-1 px-4 text-center font-extrabold text-xs tracking-wider uppercase">
+                  BELANJA PRODUK LOKAL
+                </div>
+                <div class="flex items-center justify-between gap-2.5 flex-1">
+                  <div id="infoDonutLokal" class="shrink-0"></div>
+                  <div class="space-y-2.5 flex-1">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-6 h-6 rounded-full poster-sphere-red border border-red-900 shrink-0"></span>
+                      <div>
+                        <span id="infoBeliYa" class="text-xl sm:text-2xl font-extrabold text-[#B91C1C] tabular-nums leading-none">0</span>
+                        <span class="text-[11.5px] font-extrabold text-slate-900 block leading-tight whitespace-nowrap">Membeli</span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-6 h-6 rounded-full poster-sphere-gold border border-amber-800 shrink-0"></span>
+                      <div>
+                        <span id="infoBeliTidak" class="text-xl sm:text-2xl font-extrabold text-[#B91C1C] tabular-nums leading-none">0</span>
+                        <span class="text-[11.5px] font-extrabold text-slate-900 block leading-tight whitespace-nowrap">Tidak Membeli</span>
+                      </div>
+                    </div>
+                    <p class="text-[11px] font-bold text-slate-700 pt-0.5 whitespace-nowrap">Dari <span id="infoTotalResponden1" class="tabular-nums">0</span> Responden</p>
+                  </div>
                 </div>
               </div>
-              <div class="no-print">
-                <select id="infoDateSelect" aria-label="Pilih Tanggal Infografis" class="text-xs font-semibold bg-white/95 text-slate-900 border border-white/40 rounded-xl px-3 py-2 shadow focus:outline-none focus:ring-2 focus:ring-red-500">
-                  <option value="ALL">Semua Tanggal</option>
-                </select>
+
+              <div class="poster-chamfer-box relative pt-4 pb-4 pl-4 pr-6 flex flex-col">
+                <div class="poster-ribbon-pointed w-11/12 mx-auto -mt-7 mb-2 py-1 px-4 text-center font-extrabold text-xs tracking-wider uppercase">
+                  KEPUASAN RESPONDEN
+                </div>
+                <div class="space-y-3 flex-1 flex flex-col justify-center">
+                  <div>
+                    <div class="flex items-baseline gap-1.5 mb-1.5 whitespace-nowrap">
+                      <span id="infoPuasPct" class="text-2xl sm:text-[28px] font-extrabold text-[#B91C1C] tabular-nums leading-none">0%</span>
+                      <span class="text-[11.5px] sm:text-xs font-extrabold text-slate-900">Puas / Sangat Puas</span>
+                    </div>
+                    <div class="poster-bar-track"><div id="infoBarPuas" class="poster-bar-red" style="width:0%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex items-baseline gap-1.5 mb-1.5 whitespace-nowrap">
+                      <span id="infoSangatPuasPct" class="text-2xl sm:text-[28px] font-extrabold text-[#B91C1C] tabular-nums leading-none">0%</span>
+                      <span class="text-[11.5px] sm:text-xs font-extrabold text-slate-900">Sangat Puas</span>
+                    </div>
+                    <div class="poster-bar-track"><div id="infoBarSangatPuas" class="poster-bar-gold" style="width:0%"></div></div>
+                  </div>
+                  <p id="infoSangatPuasNote" class="text-[11px] font-bold text-slate-700">0% merupakan bagian dari 0%.</p>
+                </div>
               </div>
             </div>
-            <div class="flex justify-end">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/25 text-[10px] font-semibold text-amber-200 shadow">
-                Kabupaten Bengkulu Tengah · Provinsi Bengkulu
-              </span>
-            </div>
           </div>
         </div>
 
-        <!-- Narrative Introduction Placed Above the 5 Steps (with Background from Report) -->
-        <div class="px-5 pt-3.5 pb-1 info-narrative-wrap">
-          <div class="bg-slate-900/85 border border-white/20 rounded-xl px-4 py-2.5 text-white">
-            <p class="text-[10.5px] font-bold uppercase tracking-wider text-amber-300 mb-0.5">Mengenal Kegiatan &amp; Konsep Survei Terintegrasi</p>
-            <p class="text-[11.5px] text-slate-100 leading-snug">
-              Usaha mikro, kecil, dan menengah (UMKM) berperan penting dalam menggerakkan ekonomi masyarakat. Penyelenggaraan bazar <strong>Gebyar Semarak Merah Putih 2026</strong> menjadi ruang promosi dan pemasaran yang mempertemukan pelaku UMKM kuliner, kerajinan, dan pasar malam di Kabupaten Bengkulu Tengah, sekaligus memicu aktivitas ekonomi lanjutan mulai dari pengadaan bahan baku, jasa transportasi, penyerapan tenaga kerja, hingga konsumsi di sekitar lokasi. Tim BPS mencatat aktivitas harian pedagang serta pengalaman berkunjung masyarakat secara digital sebagai bahan evaluasi daerah dan pengembangan UMKM.
-            </p>
-          </div>
-        </div>
-
-        <!-- 5-Step Integrated Survey Concept -->
-        <div class="px-5 pt-2.5 pb-1.5">
-          <div class="info-print-grid-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-[10.5px]">
-            <div class="infografis-step border-t-4 border-t-[#0F766E]">
-              <span class="inline-block px-1.5 py-0.5 rounded bg-[#0F766E] text-white font-bold text-[9.5px] mb-1">1. PERSIAPAN</span>
-              <p class="text-slate-600 leading-snug">Pemetaan lapak &amp; pasar UMKM di Bengkulu Tengah.</p>
-            </div>
-            <div class="infografis-step border-t-4 border-t-[#D97706]">
-              <span class="inline-block px-1.5 py-0.5 rounded bg-[#D97706] text-white font-bold text-[9.5px] mb-1">2. PENDATAAN DIGITAL</span>
-              <p class="text-slate-600 leading-snug">Wawancara pelaku usaha &amp; pengisian QR pengunjung.</p>
-            </div>
-            <div class="infografis-step border-t-4 border-t-[#D90429]">
-              <span class="inline-block px-1.5 py-0.5 rounded bg-[#D90429] text-white font-bold text-[9.5px] mb-1">3. VALIDASI OTOMATIS</span>
-              <p class="text-slate-600 leading-snug">Saring data uji coba &amp; jaga kerahasiaan identitas.</p>
-            </div>
-            <div class="infografis-step border-t-4 border-t-[#0093DD]">
-              <span class="inline-block px-1.5 py-0.5 rounded bg-[#0093DD] text-white font-bold text-[9.5px] mb-1">4. KOMPUTASI TERPUSAT</span>
-              <p class="text-slate-600 leading-snug">Hitung pendapatan, biaya, transaksi, &amp; belanja lokal.</p>
-            </div>
-            <div class="infografis-step border-t-4 border-t-[#7BC142]">
-              <span class="inline-block px-1.5 py-0.5 rounded bg-[#7BC142] text-white font-bold text-[9.5px] mb-1">5. DISEMINASI PENUTUPAN</span>
-              <p class="text-slate-600 leading-snug">Visual ringkas untuk evaluasi &amp; kebijakan daerah.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4 Highlight Pedestals -->
-        <div class="px-5 py-1.5">
-          <div class="info-print-grid-4 grid grid-cols-2 lg:grid-cols-4 gap-3 text-left">
-            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#D90429;">
-              <p class="text-[10px] uppercase tracking-wider text-rose-300 font-bold">Pendapatan Harian UMKM</p>
-              <p id="infoPendapatan" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">Rp 0</p>
-              <p id="infoPendapatanSub" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
-            </div>
-            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#F7941D;">
-              <p class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Pengeluaran &amp; Transaksi</p>
-              <p id="infoPengeluaran" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">Rp 0</p>
-              <p id="infoTransaksiSub" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
-            </div>
-            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#0093DD;">
-              <p class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Belanja Produk Lokal</p>
-              <p id="infoNilaiLokal" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">Rp 0</p>
-              <p id="infoBeliLokal" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
-            </div>
-            <div class="kpi-3d-pedestal p-3 text-white" style="border-bottom-color:#7BC142;">
-              <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Pengunjung &amp; Kepuasan</p>
-              <p id="infoIkp" class="text-lg sm:text-2xl font-extrabold mt-0.5 tabular-nums">0%</p>
-              <p id="infoIkpDetail" class="text-[11px] text-slate-300 mt-0.5 tabular-nums">-</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Dimensional Infographic Visuals + Insight Captions -->
-        <div class="px-5 py-2.5 space-y-3">
-          <div class="info-print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
-              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Pendapatan Harian Pelaku UMKM</h3>
-              <div id="infoDimPendapatan" class="w-full"></div>
-              <p id="infoInsightPendapatan" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
-            </div>
-
-            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
-              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Komposisi Kategori Jenis Usaha</h3>
-              <div id="infoDimJenisUsaha" class="w-full"></div>
-              <p id="infoInsightJenisUsaha" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
-            </div>
-
-            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
-              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Tingkat Kepuasan Pengunjung</h3>
-              <div id="infoDimKepuasan" class="w-full"></div>
-              <p id="infoInsightKepuasan" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
-            </div>
-          </div>
-
-          <div class="info-print-grid-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
-              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Distribusi Umur Pengunjung</h3>
-              <div id="infoDimUmur" class="w-full"></div>
-              <p id="infoInsightUmur" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
-            </div>
-
-            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
-              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1">Durasi Kunjungan di Area Bazar</h3>
-              <div id="infoDimDurasi" class="w-full"></div>
-              <p id="infoInsightDurasi" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
-            </div>
-
-            <div class="card-3d-panel p-3.5 flex flex-col justify-between">
-              <div>
-                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-1.5">Domisili &amp; Tujuan Pengunjung</h3>
-                <div id="infoDimDomTujuan" class="space-y-1.5 text-[11px]"></div>
+        <!-- Dark Navy 3D Coins Financial Summary Strip -->
+        <div class="px-4 sm:px-6 pt-3">
+          <div class="poster-navy-strip px-4 py-3 text-white flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-1 justify-center">
+              <svg viewBox="0 0 92 60" class="w-16 sm:w-20 h-12 sm:h-14 shrink-0 drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)] -ml-1" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="cRimL" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#78350F"/><stop offset="35%" stop-color="#FDE68A"/><stop offset="70%" stop-color="#D97706"/><stop offset="100%" stop-color="#78350F"/></linearGradient>
+                  <radialGradient id="cTopL" cx="35%" cy="35%" r="65%"><stop offset="0%" stop-color="#FEF9C3"/><stop offset="60%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></radialGradient>
+                </defs>
+                <!-- Back tall stack -->
+                <g><path d="M24 46v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimL)"/><ellipse cx="37" cy="46" rx="13" ry="4.4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 40v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimL)"/><ellipse cx="37" cy="40" rx="13" ry="4.4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 34v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimL)"/><ellipse cx="37" cy="34" rx="13" ry="4.4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 28v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimL)"/><ellipse cx="37" cy="28" rx="13" ry="4.4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 22v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimL)"/><ellipse cx="37" cy="22" rx="13" ry="4.4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 16v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimL)"/><ellipse cx="37" cy="16" rx="13" ry="4.4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 10v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimL)"/><ellipse cx="37" cy="10" rx="13" ry="4.4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/></g>
+                <!-- Left mid stack -->
+                <g><path d="M4 49v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="16" cy="49" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M4 43v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="16" cy="43" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M4 37v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="16" cy="37" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M4 31v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="16" cy="31" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/></g>
+                <!-- Right front stack -->
+                <g><path d="M46 50v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="58" cy="50" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 44v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="58" cy="44" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 38v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="58" cy="38" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 32v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="58" cy="32" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 26v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimL)"/><ellipse cx="58" cy="26" rx="12" ry="4" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/></g>
+                <!-- Front small stack -->
+                <g><path d="M64 51v4.5c0 2 4.9 3.6 11 3.6s11-1.6 11-3.6v-4.5z" fill="url(#cRimL)"/><ellipse cx="75" cy="51" rx="11" ry="3.6" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/><path d="M64 46v4.5c0 2 4.9 3.6 11 3.6s11-1.6 11-3.6v-4.5z" fill="url(#cRimL)"/><ellipse cx="75" cy="46" rx="11" ry="3.6" fill="url(#cTopL)" stroke="#FDE68A" stroke-width="0.7"/></g>
+              </svg>
+              <div class="text-center">
+                <div id="infoTotalPengeluaranPg" class="poster-gold-num-3d text-2xl sm:text-3xl font-extrabold tabular-nums leading-tight">Rp0</div>
+                <p class="text-[11px] font-bold text-slate-100">Total Pengeluaran Responden</p>
               </div>
-              <p id="infoInsightDomTujuan" class="info-insight-note text-[10.5px] text-slate-600 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug"></p>
+            </div>
+            <div class="hidden sm:block w-0.5 h-11 bg-gradient-to-b from-transparent via-amber-400 to-transparent"></div>
+            <div class="flex items-center gap-3 flex-1 justify-center">
+              <div class="text-center">
+                <div id="infoRataPengeluaranPg" class="poster-gold-num-3d text-2xl sm:text-3xl font-extrabold tabular-nums leading-tight">Rp0</div>
+                <p class="text-[11px] font-bold text-slate-100">Rata-Rata per Responden</p>
+              </div>
+              <svg viewBox="0 0 92 60" class="w-16 sm:w-20 h-12 sm:h-14 shrink-0 drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)] -mr-1 scale-x-[-1]" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="cRimR" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#78350F"/><stop offset="35%" stop-color="#FDE68A"/><stop offset="70%" stop-color="#D97706"/><stop offset="100%" stop-color="#78350F"/></linearGradient>
+                  <radialGradient id="cTopR" cx="35%" cy="35%" r="65%"><stop offset="0%" stop-color="#FEF9C3"/><stop offset="60%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></radialGradient>
+                </defs>
+                <!-- Back tall stack -->
+                <g><path d="M24 46v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimR)"/><ellipse cx="37" cy="46" rx="13" ry="4.4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 40v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimR)"/><ellipse cx="37" cy="40" rx="13" ry="4.4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 34v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimR)"/><ellipse cx="37" cy="34" rx="13" ry="4.4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 28v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimR)"/><ellipse cx="37" cy="28" rx="13" ry="4.4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 22v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimR)"/><ellipse cx="37" cy="22" rx="13" ry="4.4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 16v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimR)"/><ellipse cx="37" cy="16" rx="13" ry="4.4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M24 10v5c0 2.4 5.8 4.4 13 4.4s13-2 13-4.4v-5z" fill="url(#cRimR)"/><ellipse cx="37" cy="10" rx="13" ry="4.4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/></g>
+                <!-- Left mid stack -->
+                <g><path d="M4 49v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="16" cy="49" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M4 43v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="16" cy="43" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M4 37v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="16" cy="37" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M4 31v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="16" cy="31" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/></g>
+                <!-- Right front stack -->
+                <g><path d="M46 50v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="58" cy="50" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 44v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="58" cy="44" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 38v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="58" cy="38" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 32v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="58" cy="32" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M46 26v5c0 2.2 5.4 4 12 4s12-1.8 12-4v-5z" fill="url(#cRimR)"/><ellipse cx="58" cy="26" rx="12" ry="4" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/></g>
+                <!-- Front small stack -->
+                <g><path d="M64 51v4.5c0 2 4.9 3.6 11 3.6s11-1.6 11-3.6v-4.5z" fill="url(#cRimR)"/><ellipse cx="75" cy="51" rx="11" ry="3.6" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/><path d="M64 46v4.5c0 2 4.9 3.6 11 3.6s11-1.6 11-3.6v-4.5z" fill="url(#cRimR)"/><ellipse cx="75" cy="46" rx="11" ry="3.6" fill="url(#cTopR)" stroke="#FDE68A" stroke-width="0.7"/></g>
+              </svg>
             </div>
           </div>
         </div>
 
-        <div class="h-3.5 w-full bg-repeat-x bg-cover" style="background-image: url('img/grand-design-batik.jpg');"></div>
+        <!-- ANALISIS SINGKAT 3D Box -->
+        <div class="px-4 sm:px-6 pt-3">
+          <div class="poster-gold-card p-3 flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-full bg-gradient-to-b from-red-600 to-red-900 border-[3px] border-amber-400 flex items-center justify-center shrink-0 shadow-md">
+              <svg viewBox="0 0 24 24" class="w-7 h-7 text-amber-300" fill="currentColor"><path d="M5 19h3v-6H5v6zm5 0h3V9h-3v10zm5 0h3V5h-3v14z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#B91C1C] mb-1">ANALISIS SINGKAT</h3>
+              <ul class="text-xs font-bold text-slate-800 space-y-0.5 leading-snug">
+                <li class="flex items-start gap-1.5"><span class="text-[#B91C1C]">●</span><span>Mayoritas responden membeli produk lokal dan merasa puas.</span></li>
+                <li class="flex items-start gap-1.5"><span class="text-[#B91C1C]">●</span><span>Pelaporan lengkap mendukung pengukuran yang lebih akurat.</span></li>
+              </ul>
+              <p class="text-[10.5px] italic text-slate-600 mt-1">Hasil hanya menggambarkan responden; bukan seluruh pengunjung atau omzet total acara.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Footer Note & Official BPS Logo -->
+        <div class="px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-2 text-[10px] text-slate-700">
+          <div class="space-y-0.5 leading-tight">
+            <p><strong>Catatan:</strong> Angka sementara <span id="infoFooterPeriode">Semua Hari</span>; dapat berubah setelah pelaku usaha melengkapi laporan dan data divalidasi.</p>
+            <p><strong>Sumber:</strong> Data UMKM Gebyar Semarak Merah Putih.xlsx.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 self-end">
+            <img src="img/logo-bps.png" alt="Logo BPS Kabupaten Bengkulu Tengah" class="h-9 w-auto object-contain" />
+            <div class="text-[9.5px] font-extrabold uppercase tracking-wide text-slate-900 leading-tight">
+              BADAN PUSAT STATISTIK<br/>KABUPATEN BENGKULU TENGAH
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
