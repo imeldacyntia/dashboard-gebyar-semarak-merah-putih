@@ -167,7 +167,7 @@
       ...pgValidAll.map(r => String(r.tanggal || '')).filter(Boolean)
     ]);
 
-    return { identitas, karakteristik, pengunjung, testFilteredCount, allDates, identitasSemua: idValidAll.length, targetDate };
+    return { identitas, karakteristik, pengunjung, testFilteredCount, allDates, identitasSemua: idValidAll.length, identitasAll: idValidAll, targetDate };
   }
 
   function getDataForChart(chartKey) {
@@ -845,48 +845,183 @@
     </svg>`;
   }
 
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function setHtml(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  }
+
+  // baris batang mendatar sederhana (aman untuk unduhan PNG)
+  function posterBars(items, color, dark) {
+    if (!items.length) return `<p class="text-[11px] font-bold ${dark ? 'text-slate-200' : 'text-slate-500'}">Belum ada data.</p>`;
+    return items.map(it => `
+      <div>
+        <div class="flex justify-between gap-2 text-[11px] font-bold ${dark ? 'text-white' : 'text-slate-800'} leading-tight mb-0.5">
+          <span class="min-w-0">${escHtml(it.label)}</span><span class="tabular-nums shrink-0">${escHtml(it.text)}</span>
+        </div>
+        <div class="h-2.5 rounded-full overflow-hidden ${dark ? 'bg-white/15' : 'bg-amber-100 border border-amber-200'}">
+          <div class="h-full rounded-full" style="width:${Math.max(2, Math.min(100, it.pct)).toFixed(1)}%;background:${color}"></div>
+        </div>
+      </div>`).join('');
+  }
+
+  function persen(a, b) { return b ? Math.round(a / b * 100) : 0; }
+
   function renderInfografis(d) {
     const activeDates = getActiveEventDates(d.allDates);
-    const lastDt = activeDates[activeDates.length - 1];
-    const targetDt = state.dateFilter === 'ALL' ? lastDt : state.dateFilter;
-    const periodeText = `per ${formatIndoDate(targetDt).replace(' Des ', ' Desember ')}`;
+    const tglData = Array.from(new Set([...d.karakteristik, ...d.pengunjung].map(r => String(r.tanggal || '')).filter(Boolean))).sort();
+    const panjang = iso => formatIndoDate(iso).replace(' Des ', ' Desember ');
+    let periodeText;
+    if (state.dateFilter === 'ALL') {
+      const t0 = tglData[0] || activeDates[0];
+      const t1 = tglData[tglData.length - 1] || activeDates[activeDates.length - 1];
+      periodeText = t0 === t1 ? panjang(t0) : `Akumulasi ${parseInt(t0.slice(8), 10)}–${panjang(t1)}`;
+    } else {
+      periodeText = `Tanggal ${panjang(state.dateFilter)}`;
+    }
     setText('infoPeriodeLabel', periodeText);
-    setText('infoFooterPeriode', periodeText);
+    setText('infoFooterPeriode', periodeText.charAt(0).toLowerCase() + periodeText.slice(1));
 
-    setText('infoUmkmLapor', d.identitas.length.toLocaleString('id-ID'));
-    setText('infoKarakteristikCount', d.karakteristik.length.toLocaleString('id-ID'));
+    // ---------- pedagang ----------
+    const K = d.karakteristik;
+    const sum = (arr, k) => arr.reduce((s, r) => s + (r[k] || 0), 0);
+    const omzet = sum(K, '_omzet'), biaya = sum(K, '_pengeluaran'), untung = sum(K, '_pendapatan'), trx = sum(K, '_trx');
+    const kunciLapor = new Set(K.map(r => r.usaha_key || r.id));
+    const pedagangLapor = kunciLapor.size;
+    const seimbang = omzet > 0 && Math.abs(omzet - biaya - untung) <= omzet * 0.01;
+    const pBiaya = persen(biaya, omzet);
+    const pUntung = seimbang ? 100 - pBiaya : persen(untung, omzet);
+
+    setText('infoUmkmLapor', pedagangLapor.toLocaleString('id-ID'));
+    setText('infoKarakteristikCount', K.length.toLocaleString('id-ID'));
     setText('infoPengunjungCount', d.pengunjung.length.toLocaleString('id-ID'));
 
-    const totalResp = d.pengunjung.length;
-    const beliYa = d.pengunjung.filter(r => String(r.beli_produk_lokal).toLowerCase() === 'ya').length;
-    const beliTidak = Math.max(0, totalResp - beliYa);
-    const lokalPct = totalResp ? Math.round((beliYa / totalResp) * 100) : 0;
+    setText('infoOmzet', formatCompactRp(omzet).replace('Rp ', 'Rp'));
+    setText('infoOmzetSub', K.length ? `dari ${K.length} laporan harian ${pedagangLapor} pedagang` : 'Belum ada laporan pedagang');
+    setText('infoBiaya', formatCompactRp(biaya));
+    setText('infoUntung', formatCompactRp(untung));
+    const bB = document.getElementById('infoBarBiaya'), bU = document.getElementById('infoBarUntung');
+    const tot = biaya + untung;
+    if (bB && bU) {
+      const wB = tot ? biaya / tot * 100 : 50;
+      bB.style.width = `${wB}%`; bU.style.width = `${100 - wB}%`;
+      bB.textContent = tot ? `${pBiaya}%` : '';
+      bU.textContent = tot ? `${pUntung}%` : '';
+    }
+    setText('infoRumusPoster', !K.length ? 'Belum ada laporan pedagang untuk periode ini.'
+      : seimbang ? `Dari setiap Rp100 ribu penjualan, sekitar Rp${pUntung} ribu menjadi untung pedagang.`
+        : 'Sebagian laporan belum dirapikan, sehingga biaya + untung belum sama dengan omzet.');
+    setText('infoTrx', trx.toLocaleString('id-ID'));
+    setText('infoOmzetKhas', K.length ? formatCompactRp(medianOf(K.map(r => r._omzet))).replace('Rp ', 'Rp') : '-');
+    setText('infoTrxKhas', K.length ? Math.round(medianOf(K.map(r => r._trx))).toLocaleString('id-ID') : '-');
 
+    // ---------- belanja pengunjung ----------
+    const G = d.pengunjung;
+    const totalResp = G.length;
+    const totalPengPg = G.reduce((s, r) => s + (r._pg_total || 0), 0);
+    setText('infoTotalPengeluaranPg', formatRp(totalPengPg).replace('Rp ', 'Rp'));
+    setText('infoRataPengeluaranPg', formatRp(totalResp ? Math.round(totalPengPg / totalResp) : 0).replace('Rp ', 'Rp'));
+    const kat = [['pg_makan_minum', 'Makan & minum'], ['pg_belanja', 'Belanja barang'], ['pg_transport', 'Transportasi'], ['pg_lainnya', 'Lainnya'], ['pg_parkir', 'Parkir']]
+      .map(([k, label]) => ({ label, v: G.reduce((s, r) => s + parseRp(r[k]), 0) }));
+    const totKat = kat.reduce((s, x) => s + x.v, 0);
+    setHtml('infoRincianBelanja', posterBars(totKat ? kat.filter(x => x.v > 0).sort((x, y) => y.v - x.v)
+      .map(x => ({ label: x.label, text: `${formatCompactRp(x.v)} · ${x.v / totKat < 0.005 ? '<1' : persen(x.v, totKat)}%`, pct: x.v / totKat * 100 })) : [], '#F59E0B', true));
+
+    // ---------- produk lokal & kepuasan ----------
+    const beliYa = G.filter(r => String(r.beli_produk_lokal).toLowerCase() === 'ya').length;
+    const lokalPct = persen(beliYa, totalResp);
+    const nilaiLokal = G.reduce((s, r) => s + r._nilai_lokal, 0);
     setText('infoBeliYa', beliYa.toLocaleString('id-ID'));
-    setText('infoBeliTidak', beliTidak.toLocaleString('id-ID'));
+    setText('infoBeliTidak', Math.max(0, totalResp - beliYa).toLocaleString('id-ID'));
     setText('infoTotalResponden1', totalResp.toLocaleString('id-ID'));
+    setText('infoNilaiLokal', formatCompactRp(nilaiLokal));
     const donutEl = document.getElementById('infoDonutLokal');
     if (donutEl) donutEl.innerHTML = svgPosterDonut(lokalPct);
 
-    const puasCount = d.pengunjung.filter(r => ['sangat puas', 'puas'].includes(String(r.kepuasan).toLowerCase())).length;
-    const sangatPuasCount = d.pengunjung.filter(r => String(r.kepuasan).toLowerCase() === 'sangat puas').length;
-    const puasPct = totalResp ? Math.round((puasCount / totalResp) * 100) : 0;
-    const sangatPuasPct = totalResp ? Math.round((sangatPuasCount / totalResp) * 100) : 0;
-
+    const puasCount = G.filter(r => ['sangat puas', 'puas'].includes(String(r.kepuasan).toLowerCase())).length;
+    const sangatPuasCount = G.filter(r => String(r.kepuasan).toLowerCase() === 'sangat puas').length;
+    const puasPct = persen(puasCount, totalResp), sangatPuasPct = persen(sangatPuasCount, totalResp);
     setText('infoPuasPct', `${puasPct}%`);
     setText('infoSangatPuasPct', `${sangatPuasPct}%`);
-    setText('infoSangatPuasNote', `${sangatPuasPct}% merupakan bagian dari ${puasPct}%.`);
-    const barP = document.getElementById('infoBarPuas');
-    const barSP = document.getElementById('infoBarSangatPuas');
+    setText('infoSangatPuasNote', totalResp ? `${puasCount} dari ${totalResp} pengunjung merasa puas; ${sangatPuasCount} di antaranya sangat puas.` : 'Belum ada data pengunjung.');
+    const barP = document.getElementById('infoBarPuas'), barSP = document.getElementById('infoBarSangatPuas');
     if (barP) barP.style.width = `${puasPct}%`;
     if (barSP) barSP.style.width = `${sangatPuasPct}%`;
 
-    const totalPengPg = d.pengunjung.reduce((s, r) => s + (r._pg_total || 0), 0);
-    const rataPengPg = totalResp ? Math.round(totalPengPg / totalResp) : 0;
-    setText('infoTotalPengeluaranPg', formatRp(totalPengPg).replace('Rp ', 'Rp'));
-    setText('infoRataPengeluaranPg', formatRp(rataPengPg).replace('Rp ', 'Rp'));
+    // ---------- profil pengunjung ----------
+    const asal = {};
+    G.forEach(r => { const k = normalizeDomisili(r.dom_kabupaten_baku || r.dom_kabupaten); asal[k] = (asal[k] || 0) + 1; });
+    const benteng = asal['Bengkulu Tengah'] || 0;
+    const luar = Object.entries(asal).filter(e => e[0] !== 'Bengkulu Tengah' && e[0] !== 'Tidak diisi').sort((x, y) => y[1] - x[1]);
+    setText('infoAsalPct', `${persen(benteng, totalResp)}%`);
+    setText('infoAsalLuar', !totalResp ? 'Belum ada data pengunjung.'
+      : luar.length ? `${persen(totalResp - benteng, totalResp)}% datang dari luar kabupaten, terbanyak dari ${luar.slice(0, 2).map(e => `${e[0]} (${e[1]} orang)`).join(' dan ')}.`
+        : 'Seluruh pengunjung yang disurvei berasal dari Bengkulu Tengah.');
+    const pr = G.filter(r => String(r.jenis_kelamin).toLowerCase() === 'perempuan').length;
+    const lk = G.filter(r => String(r.jenis_kelamin).toLowerCase() === 'laki-laki').length;
+    setText('infoPerempuan', `Perempuan ${persen(pr, pr + lk)}%`);
+    setText('infoLaki', `Laki-laki ${persen(lk, pr + lk)}%`);
+    const bPr = document.getElementById('infoBarPerempuan');
+    if (bPr) bPr.style.width = `${pr + lk ? pr / (pr + lk) * 100 : 50}%`;
+    const kelUmur = [['di bawah 20 th', u => u > 0 && u < 20], ['20–29 th', u => u >= 20 && u <= 29], ['30–39 th', u => u >= 30 && u <= 39], ['40–49 th', u => u >= 40 && u <= 49], ['50 th ke atas', u => u >= 50]]
+      .map(([label, fn]) => ({ label, n: G.filter(r => fn(r._umur)).length })).sort((x, y) => y.n - x.n);
+    setText('infoUmurTop', kelUmur[0] && kelUmur[0].n ? kelUmur[0].label : '-');
+    const avgDur = totalResp ? Math.round(G.reduce((s, r) => s + r._durasi_menit, 0) / totalResp) : 0;
+    const durTeks = avgDur ? `${Math.floor(avgDur / 60)} jam ${avgDur % 60} mnt` : '-';
+    setText('infoDurasi', durTeks);
 
+    const labelTujuan = t => {
+      const s = t.toLowerCase();
+      if (s.indexOf('belanja') >= 0) return 'Belanja di bazar UMKM';
+      if (s.indexOf('menonton') >= 0 || s.indexOf('hiburan') >= 0) return 'Menonton acara / hiburan';
+      if (s.indexOf('jalan') >= 0) return 'Jalan-jalan';
+      return 'Lainnya';
+    };
+    const tujuan = {};
+    G.forEach(r => {
+      new Set(String(r.tujuan || '').split(';').map(s => s.trim()).filter(Boolean).map(labelTujuan)).forEach(t => { tujuan[t] = (tujuan[t] || 0) + 1; });
+    });
+    setHtml('infoTujuan', posterBars(Object.entries(tujuan).sort((x, y) => y[1] - x[1])
+      .map(([label, n]) => ({ label, text: `${persen(n, totalResp)}%`, pct: n / Math.max(1, totalResp) * 100 })), '#B91C1C'));
 
+    // ---------- peserta ----------
+    let peserta = d.identitasAll || d.identitas;
+    if (state.dateFilter !== 'ALL') {
+      const hariIni = peserta.filter(r => kunciLapor.has(r.usaha_key) || kunciLapor.has(r.id));
+      if (hariIni.length) peserta = hariIni;
+    }
+    const jenis = {};
+    peserta.forEach(r => {
+      new Set(String(r.jenis_usaha_rinci || r.jenis_usaha || 'Lainnya').split(';').map(s => s.trim()).filter(Boolean)).forEach(t => { jenis[t] = (jenis[t] || 0) + 1; });
+    });
+    setHtml('infoJenisUsaha', posterBars(Object.entries(jenis).sort((x, y) => y[1] - x[1]).slice(0, 5)
+      .map(([label, n]) => ({ label, text: `${n} usaha`, pct: n / Math.max(1, peserta.length) * 100 })), '#B91C1C'));
+    const asalP = {};
+    peserta.forEach(r => { const k = normalizeDomisili(r.asal_kabupaten_baku || r.asal_kabupaten); asalP[k] = (asalP[k] || 0) + 1; });
+    setHtml('infoAsalPedagang', posterBars(Object.entries(asalP).sort((x, y) => y[1] - x[1]).slice(0, 4)
+      .map(([label, n]) => ({ label, text: `${n} usaha`, pct: n / Math.max(1, peserta.length) * 100 })), '#D97706'));
+
+    const terdaftar = d.identitasSemua || 0;
+    const sudah = Math.min(pedagangLapor, terdaftar || pedagangLapor);
+    setText('infoLaporText', terdaftar
+      ? (state.dateFilter === 'ALL'
+        ? `${sudah} dari ${terdaftar} pedagang terdaftar sudah mengirim laporan harian (${persen(sudah, terdaftar)}%).`
+        : `${sudah} dari ${terdaftar} pedagang terdaftar melapor pada tanggal ini (${persen(sudah, terdaftar)}%).`)
+      : 'Belum ada pedagang terdaftar.');
+    const bL = document.getElementById('infoBarLapor');
+    if (bL) bL.style.width = `${persen(sudah, terdaftar)}%`;
+
+    // ---------- analisis singkat ----------
+    const poin = [];
+    if (K.length && seimbang) poin.push(`Pedagang mencatat omzet ${formatCompactRp(omzet)}; sekitar ${pUntung}% di antaranya menjadi untung bersih.`);
+    if (totalResp) poin.push(`${lokalPct}% pengunjung membeli produk UMKM lokal, senilai ${formatCompactRp(nilaiLokal)}.`);
+    if (totalResp) poin.push(`${puasPct}% pengunjung puas atau sangat puas dengan bazar.`);
+    if (totalResp) poin.push(`${persen(benteng, totalResp)}% pengunjung adalah warga Bengkulu Tengah, rata-rata berada di bazar ${durTeks.replace('mnt', 'menit')}.`);
+    if (terdaftar && sudah < terdaftar) poin.push(`${terdaftar - sudah} pedagang terdaftar belum ${state.dateFilter === 'ALL' ? 'pernah melapor' : 'melapor hari ini'}; laporan yang lengkap membuat hasil lebih akurat.`);
+    setHtml('infoAnalisis', poin.length ? poin.map(p => `<li class="flex items-start gap-1.5"><span class="text-[#B91C1C]">●</span><span>${escHtml(p)}</span></li>`).join('') : '<li>Belum ada data untuk periode ini.</li>');
   }
 
   function renderAll() {
@@ -996,6 +1131,11 @@
         else renderInfografis(getCleanData());
       });
     });
+
+    // alamat .../#infografis langsung membuka halaman Infografis (mudah dibagikan)
+    if (String(location.hash).toLowerCase() === '#infografis') {
+      document.querySelector('[data-view-mode="infografis"]')?.click();
+    }
 
     document.getElementById('printInfografisBtn')?.addEventListener('click', async () => {
       const target = document.querySelector('#infografisView .infografis-canvas');

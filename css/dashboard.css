@@ -287,8 +287,12 @@ body {
     box-shadow: none !important;
     margin: 0 auto !important;
     zoom: 0.84;
-    page-break-inside: avoid !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+  .poster-section {
     break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
   .poster-title-3d {
     font-size: 32px !important;
