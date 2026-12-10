@@ -145,6 +145,7 @@
       ...r,
       _pendapatan: parseRp(r.pendapatan_harian),
       _pengeluaran: parseRp(r.pengeluaran_harian),
+      _omzet: parseRp(r.omzet_harian) || (parseRp(r.pendapatan_harian) + parseRp(r.pengeluaran_harian)),
       _trx: parseNum(r.jumlah_transaksi)
     }));
 
@@ -166,7 +167,7 @@
       ...pgValidAll.map(r => String(r.tanggal || '')).filter(Boolean)
     ]);
 
-    return { identitas, karakteristik, pengunjung, testFilteredCount, allDates };
+    return { identitas, karakteristik, pengunjung, testFilteredCount, allDates, identitasSemua: idValidAll.length, targetDate };
   }
 
   function getDataForChart(chartKey) {
@@ -218,34 +219,59 @@
     });
   }
 
+  function medianOf(arr) {
+    const a = arr.filter(v => Number.isFinite(v)).sort((x, y) => x - y);
+    if (!a.length) return 0;
+    const m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+
   function renderKPIs(d) {
-    const totalPendapatan = d.karakteristik.reduce((s, r) => s + r._pendapatan, 0);
-    const totalPengeluaran = d.karakteristik.reduce((s, r) => s + r._pengeluaran, 0);
-    const totalTrx = d.karakteristik.reduce((s, r) => s + r._trx, 0);
-    const avgPend = d.karakteristik.length ? totalPendapatan / d.karakteristik.length : 0;
-    const avgPeng = d.karakteristik.length ? totalPengeluaran / d.karakteristik.length : 0;
-    const avgTrx = d.karakteristik.length ? Math.round(totalTrx / d.karakteristik.length) : 0;
+    const K = d.karakteristik;
+    const sum = k => K.reduce((s, r) => s + (r[k] || 0), 0);
+    const omzet = sum('_omzet');
+    const biaya = sum('_pengeluaran');
+    const untung = sum('_pendapatan');
+    const totalTrx = sum('_trx');
+    const n = K.length;
+    const pedagang = new Set(K.map(r => r.usaha_key || r.id)).size;
+    const pctBiaya = omzet ? Math.round(biaya / omzet * 100) : 0;
+    const pctUntung = omzet ? (Math.abs(omzet - biaya - untung) <= omzet * 0.01 ? 100 - pctBiaya : Math.round(untung / omzet * 100)) : 0;
+
+    setText('kpiScope', d.targetDate === 'ALL'
+      ? 'Jumlah seluruh hari bazar (gabungan semua laporan, bukan angka satu hari)'
+      : `Tanggal ${formatIndoDate(d.targetDate)}`);
+
+    setText('kpiOmzet', formatCompactRp(omzet));
+    setText('kpiOmzetSub', n ? `Umumnya ${formatCompactRp(medianOf(K.map(r => r._omzet)))} per pedagang per hari` : 'Belum ada laporan');
+    setText('kpiPengeluaran', formatCompactRp(biaya));
+    setText('kpiPengeluaranSub', n ? `Upah, bahan baku, sewa, listrik, dll · ${pctBiaya}% dari omzet` : 'Belum ada laporan');
+    setText('kpiPendapatan', formatCompactRp(untung));
+    setText('kpiPendapatanSub', n ? `Sisa omzet setelah dikurangi biaya · ${pctUntung}% dari omzet` : 'Belum ada laporan');
+
+    const rumus = document.getElementById('kpiRumus');
+    if (rumus) {
+      const seimbang = omzet > 0 && Math.abs(omzet - biaya - untung) <= omzet * 0.01;
+      rumus.innerHTML = !n ? 'Belum ada laporan pedagang untuk tanggal ini.'
+        : seimbang
+          ? `<strong>Cara membaca:</strong> Omzet <strong>${formatCompactRp(omzet)}</strong> = Biaya <strong>${formatCompactRp(biaya)}</strong> + Untung <strong>${formatCompactRp(untung)}</strong>. ` +
+            `Artinya, dari setiap <strong>Rp 100 ribu</strong> hasil penjualan, sekitar <strong>Rp ${pctBiaya} ribu</strong> habis untuk biaya dan <strong>Rp ${pctUntung} ribu</strong> menjadi untung pedagang.`
+          : `<strong>Cara membaca:</strong> Omzet adalah uang masuk dari penjualan; biaya dan untung adalah dua bagiannya. ` +
+            `Pada data ini biaya + untung (${formatCompactRp(biaya + untung)}) belum sama dengan omzet (${formatCompactRp(omzet)}) karena sebagian laporan belum dirapikan.`;
+    }
+
+    setText('kpiTransaksi', totalTrx.toLocaleString('id-ID'));
+    setText('kpiTransaksiSub', n ? `Umumnya ${Math.round(medianOf(K.map(r => r._trx))).toLocaleString('id-ID')} transaksi per pedagang per hari` : 'Belum ada laporan');
+    setText('kpiLaporan', `${n.toLocaleString('id-ID')} laporan`);
+    setText('kpiLaporanSub', `dari ${pedagang.toLocaleString('id-ID')} pedagang · ${d.identitasSemua.toLocaleString('id-ID')} pedagang terdaftar di bazar`);
 
     const totalLokal = d.pengunjung.reduce((s, r) => s + r._nilai_lokal, 0);
     const beliLokalCount = d.pengunjung.filter(r => String(r.beli_produk_lokal).toLowerCase() === 'ya').length;
     const avgDurasi = d.pengunjung.length
       ? Math.round(d.pengunjung.reduce((s, r) => s + r._durasi_menit, 0) / d.pengunjung.length)
       : 0;
-    const durJam = Math.floor(avgDurasi / 60);
-    const durMin = avgDurasi % 60;
-
-    setText('kpiPendapatan', formatCompactRp(totalPendapatan));
-    setText('kpiPendapatanSub', `Rata-rata: ${formatCompactRp(avgPend)}/laporan · ${d.karakteristik.length} laporan`);
-
-    setText('kpiPengeluaran', formatCompactRp(totalPengeluaran));
-    setText('kpiPengeluaranSub', `Rata-rata: ${formatCompactRp(avgPeng)}/laporan · ${d.identitas.length} UMKM`);
-
-    setText('kpiTransaksi', totalTrx.toLocaleString('id-ID'));
-    setText('kpiTransaksiSub', `Rata-rata ${avgTrx.toLocaleString('id-ID')} transaksi/laporan`);
-
-    setText('kpiPengunjung', `${d.pengunjung.length.toLocaleString('id-ID')} Orang`);
-    setText('kpiPengunjungSub', `${beliLokalCount} beli lokal (${formatCompactRp(totalLokal)}) · Durasi ${durJam}j ${durMin}m`);
-
+    setText('kpiPengunjung', `${d.pengunjung.length.toLocaleString('id-ID')} orang`);
+    setText('kpiPengunjungSub', `${beliLokalCount} membeli produk lokal (total ${formatCompactRp(totalLokal)}) · rata-rata berada di bazar ${Math.floor(avgDurasi / 60)} jam ${avgDurasi % 60} menit`);
   }
 
   function destroyChart(key) {
@@ -261,39 +287,48 @@
     const d = getCleanData('ALL');
     destroyChart('usahaHarian');
 
-    const datesToShow = effDate === 'ALL' ? getActiveEventDates(d.allDates) : [effDate];
-    const pendArr = datesToShow.map(dt => d.karakteristik.filter(r => r.tanggal === dt).reduce((s, r) => s + r._pendapatan, 0));
-    const pengArr = datesToShow.map(dt => d.karakteristik.filter(r => r.tanggal === dt).reduce((s, r) => s + r._pengeluaran, 0));
-    const trxArr = datesToShow.map(dt => d.karakteristik.filter(r => r.tanggal === dt).reduce((s, r) => s + r._trx, 0));
+    // hanya tanggal yang ada laporan pedagangnya, agar grafik tidak penuh tanggal kosong
+    const semuaTgl = effDate === 'ALL' ? getActiveEventDates(d.allDates) : [effDate];
+    const adaLaporan = semuaTgl.filter(dt => d.karakteristik.some(r => r.tanggal === dt));
+    const datesToShow = (effDate === 'ALL' && adaLaporan.length) ? adaLaporan : semuaTgl;
+    const perTgl = datesToShow.map(dt => d.karakteristik.filter(r => r.tanggal === dt));
+    const pendArr = perTgl.map(rs => rs.reduce((s, r) => s + r._pendapatan, 0));
+    const pengArr = perTgl.map(rs => rs.reduce((s, r) => s + r._pengeluaran, 0));
+    const omzArr = perTgl.map(rs => rs.reduce((s, r) => s + r._omzet, 0));
+    const nArr = perTgl.map(rs => rs.length);
+    const trxArr = perTgl.map(rs => rs.reduce((s, r) => s + r._trx, 0));
 
     const ctx = document.getElementById('chartUsahaHarian');
     if (!ctx) return;
     state.charts.usahaHarian = new Chart(ctx, {
+      type: 'bar',
       data: {
-        labels: datesToShow.map(dt => formatIndoDate(dt).replace(' 2026', '')),
+        labels: datesToShow.map((dt, i) => [formatIndoDate(dt).replace(' 2026', ''), `(${nArr[i]})`]),
         datasets: [
-          { type: 'bar', label: 'Pendapatan Harian (Rp)', data: pendArr, backgroundColor: '#D90429', borderRadius: 6, yAxisID: 'y' },
-          { type: 'bar', label: 'Pengeluaran Harian (Rp)', data: pengArr, backgroundColor: '#94A3B8', borderRadius: 6, yAxisID: 'y' },
-          { type: 'bar', label: 'Jumlah Transaksi', data: trxArr, backgroundColor: '#0093DD', borderRadius: 4, yAxisID: 'y1' }
+          { label: 'Biaya', data: pengArr, backgroundColor: '#94A3B8', stack: 'omzet' },
+          { label: 'Untung', data: pendArr, backgroundColor: '#D90429', stack: 'omzet', borderRadius: { topLeft: 6, topRight: 6 } }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { position: 'bottom', labels: { boxWidth: 12 } },
           tooltip: {
             callbacks: {
-              label: c => c.dataset.yAxisID === 'y'
-                ? `${c.dataset.label}: ${formatRp(c.raw)}`
-                : `${c.dataset.label}: ${Number(c.raw).toLocaleString('id-ID')}`
+              title: items => formatIndoDate(datesToShow[items[0].dataIndex]),
+              label: c => `${c.dataset.label}: ${formatRp(c.raw)}`,
+              footer: items => {
+                const i = items[0].dataIndex;
+                return [`Omzet: ${formatRp(omzArr[i])}`, `${nArr[i]} pedagang melapor · ${trxArr[i].toLocaleString('id-ID')} transaksi`];
+              }
             }
           }
         },
         scales: {
-          y: { position: 'left', min: 0, ticks: { callback: v => formatCompactRp(v) }, grid: { color: '#F1F5F9' } },
-          y1: { position: 'right', min: 0, grid: { display: false }, ticks: { precision: 0 } },
-          x: { grid: { display: false } }
+          y: { stacked: true, min: 0, ticks: { callback: v => formatCompactRp(v) }, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Rupiah' } },
+          x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: { size: 10 } } }
         }
       }
     });
@@ -361,8 +396,8 @@
           }
         },
         scales: {
-          y: { position: 'left', min: 0, ticks: { callback: v => formatCompactRp(v) }, grid: { color: '#F1F5F9' } },
-          y1: { position: 'right', min: 0, grid: { display: false }, ticks: { precision: 0 } },
+          y: { position: 'left', min: 0, ticks: { callback: v => formatCompactRp(v) }, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Nilai belanja (Rp)' } },
+          y1: { position: 'right', min: 0, grid: { display: false }, ticks: { precision: 0 }, title: { display: true, text: 'Pembeli (orang)' } },
           x: { grid: { display: false } }
         }
       }
@@ -558,6 +593,15 @@
       const ctx = chart.ctx;
       const isHoriz = chart.options.indexAxis === 'y';
       const dx = 6, dy = -5;
+      const stacked = !!(chart.options.scales && chart.options.scales.y && chart.options.scales.y.stacked) && !isHoriz;
+      const topIdx = {};
+      if (stacked) {
+        chart.data.datasets.forEach((ds, k) => {
+          const m = chart.getDatasetMeta(k);
+          if (!m || m.hidden || m.type !== 'bar') return;
+          (ds.data || []).forEach((v, i) => { if (Number(v) > 0) topIdx[i] = k; });
+        });
+      }
 
       chart.data.datasets.forEach((ds, dsIdx) => {
         const meta = chart.getDatasetMeta(dsIdx);
@@ -578,6 +622,7 @@
               const h = Math.abs(p.base - p.y);
               if (h < 2) { ctx.restore(); return; }
               // Top 3D face
+              if (!stacked || topIdx[i] === dsIdx) {
               ctx.fillStyle = topColor;
               ctx.beginPath();
               ctx.moveTo(x, y);
@@ -586,6 +631,7 @@
               ctx.lineTo(x + p.width, y);
               ctx.closePath();
               ctx.fill();
+              }
               // Right 3D face
               ctx.fillStyle = sideColor;
               ctx.beginPath();
