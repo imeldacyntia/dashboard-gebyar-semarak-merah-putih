@@ -161,13 +161,22 @@
       };
     });
 
+    // estimasi seluruh bazar (laporan + taksiran tim); pendapatan = omzet − pengeluaran, boleh negatif
+    const esAll = sheets.Karakteristik_Usaha_Estimasi || [];
+    const estimasi = esAll.filter(matchDate).map(r => {
+      const o = parseRp(r.omzet_harian), e = parseRp(r.pengeluaran_harian);
+      return { ...r, _omzet: o, _pengeluaran: e, _pendapatan: o - e, _trx: parseNum(r.jumlah_transaksi),
+        _aktual: String(r.status_data || '').indexOf('Aktual') === 0, _aktif: Number(r.aktif) === 1 };
+    });
+    const esTgl = Array.from(new Set(esAll.map(r => String(r.tanggal || '')).filter(Boolean))).sort();
+
     const allDates = getActiveEventDates([
       ...idValidAll.map(r => String(r.tanggal || '')).filter(Boolean),
       ...krValidAll.map(r => String(r.tanggal || '')).filter(Boolean),
       ...pgValidAll.map(r => String(r.tanggal || '')).filter(Boolean)
     ]);
 
-    return { identitas, karakteristik, pengunjung, testFilteredCount, allDates, identitasSemua: idValidAll.length, identitasAll: idValidAll, targetDate };
+    return { identitas, karakteristik, pengunjung, testFilteredCount, allDates, identitasSemua: idValidAll.length, identitasAll: idValidAll, targetDate, estimasi, esTgl };
   }
 
   function getDataForChart(chartKey) {
@@ -226,42 +235,77 @@
     return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
   }
 
+  function periodeEstimasi(esTgl) {
+    if (!esTgl || !esTgl.length) return '';
+    const a = esTgl[0], b = esTgl[esTgl.length - 1];
+    return a === b ? formatIndoDate(a) : `${parseInt(a.slice(8), 10)}–${formatIndoDate(b)}`;
+  }
+
   function renderKPIs(d) {
     const K = d.karakteristik;
-    const sum = k => K.reduce((s, r) => s + (r[k] || 0), 0);
-    const omzet = sum('_omzet');
-    const biaya = sum('_pengeluaran');
-    const untung = sum('_pendapatan');
-    const totalTrx = sum('_trx');
+    const E = d.estimasi || [];
+    const pakaiE = E.length > 0;
+    const src = pakaiE ? E : K;
+    const sum = (arr, k) => arr.reduce((s, r) => s + (r[k] || 0), 0);
+    const omzet = sum(src, '_omzet');
+    const biaya = sum(src, '_pengeluaran');
+    const untung = pakaiE ? omzet - biaya : sum(src, '_pendapatan');
+    const totalTrx = sum(src, '_trx');
     const n = K.length;
     const pedagang = new Set(K.map(r => r.usaha_key || r.id)).size;
     const pctBiaya = omzet ? Math.round(biaya / omzet * 100) : 0;
     const pctUntung = omzet ? (Math.abs(omzet - biaya - untung) <= omzet * 0.01 ? 100 - pctBiaya : Math.round(untung / omzet * 100)) : 0;
 
-    setText('kpiScope', d.targetDate === 'ALL'
-      ? 'Jumlah seluruh hari bazar (gabungan semua laporan, bukan angka satu hari)'
-      : `Tanggal ${formatIndoDate(d.targetDate)}`);
+    document.getElementById('kpiBadge')?.classList.toggle('hidden', !pakaiE);
+    setText('kpiOmzetLabel', pakaiE ? 'Estimasi omzet (uang masuk dari penjualan)' : 'Omzet (uang masuk dari penjualan)');
+    setText('kpiPengeluaranLabel', pakaiE ? 'Estimasi biaya usaha (pengeluaran)' : 'Biaya usaha (pengeluaran)');
+    setText('kpiPendapatanLabel', pakaiE ? 'Estimasi pendapatan (omzet − biaya)' : 'Pendapatan bersih (untung)');
+    setText('kpiTransaksiLabel', pakaiE ? 'Estimasi jumlah transaksi' : 'Jumlah transaksi');
 
-    setText('kpiOmzet', formatCompactRp(omzet));
-    setText('kpiOmzetSub', n ? `Umumnya ${formatCompactRp(medianOf(K.map(r => r._omzet)))} per pedagang per hari` : 'Belum ada laporan');
-    setText('kpiPengeluaran', formatCompactRp(biaya));
-    setText('kpiPengeluaranSub', n ? `Upah, bahan baku, sewa, listrik, dll · ${pctBiaya}% dari omzet` : 'Belum ada laporan');
-    setText('kpiPendapatan', formatCompactRp(untung));
-    setText('kpiPendapatanSub', n ? `Sisa omzet setelah dikurangi biaya · ${pctUntung}% dari omzet` : 'Belum ada laporan');
-
-    const rumus = document.getElementById('kpiRumus');
-    if (rumus) {
-      const seimbang = omzet > 0 && Math.abs(omzet - biaya - untung) <= omzet * 0.01;
-      rumus.innerHTML = !n ? 'Belum ada laporan pedagang untuk tanggal ini.'
-        : seimbang
-          ? `<strong>Cara membaca:</strong> Omzet <strong>${formatCompactRp(omzet)}</strong> = Biaya <strong>${formatCompactRp(biaya)}</strong> + Untung <strong>${formatCompactRp(untung)}</strong>. ` +
-            `Artinya, dari setiap <strong>Rp 100 ribu</strong> hasil penjualan, sekitar <strong>Rp ${pctBiaya} ribu</strong> habis untuk biaya dan <strong>Rp ${pctUntung} ribu</strong> menjadi untung pedagang.`
-          : `<strong>Cara membaca:</strong> Omzet adalah uang masuk dari penjualan; biaya dan untung adalah dua bagiannya. ` +
-            `Pada data ini biaya + untung (${formatCompactRp(biaya + untung)}) belum sama dengan omzet (${formatCompactRp(omzet)}) karena sebagian laporan belum dirapikan.`;
+    if (pakaiE) {
+      const tercatat = sum(E.filter(r => r._aktual), '_omzet');
+      const pctLapor = persen(tercatat, omzet);
+      const nUsaha = new Set(E.map(r => r.usaha_key)).size;
+      setText('kpiScope', d.targetDate === 'ALL'
+        ? `Estimasi seluruh bazar ${periodeEstimasi(d.esTgl)} (${nUsaha} pedagang setiap hari): laporan pedagang + taksiran untuk hari tanpa laporan`
+        : `Estimasi tanggal ${formatIndoDate(d.targetDate)}: laporan pedagang + taksiran untuk pedagang yang tidak melapor`);
+      setText('kpiOmzet', formatCompactRp(omzet));
+      setText('kpiOmzetSub', `Dari laporan langsung ${formatCompactRp(tercatat)} (${pctLapor}%); sisanya taksiran`);
+      setText('kpiPengeluaran', formatCompactRp(biaya));
+      setText('kpiPengeluaranSub', `Upah, bahan baku, sewa, listrik, dll · ${pctBiaya}% dari omzet`);
+      setText('kpiPendapatan', formatCompactRp(untung));
+      setText('kpiPendapatanSub', `Sisa omzet setelah dikurangi biaya · ${pctUntung}% dari omzet`);
+      const rumus = document.getElementById('kpiRumus');
+      if (rumus) {
+        rumus.innerHTML = `<strong>Cara membaca:</strong> Estimasi omzet <strong>${formatCompactRp(omzet)}</strong> = Biaya <strong>${formatCompactRp(biaya)}</strong> + Pendapatan <strong>${formatCompactRp(untung)}</strong>. ` +
+          `Artinya, dari setiap <strong>Rp 100 ribu</strong> hasil penjualan, sekitar <strong>Rp ${pctUntung} ribu</strong> menjadi pendapatan pedagang.` +
+          `<span class="block mt-1 text-xs text-slate-500">Hanya <strong>${formatCompactRp(tercatat)} (${pctLapor}%)</strong> berasal langsung dari laporan pedagang. Sisanya ditaksir dari kebiasaan omzet tiap pedagang di hari lain (atau pedagang sejenis), dengan penyesuaian untuk hari ramai. Ini <strong>estimasi</strong>, bukan hasil pencacahan lengkap.</span>`;
+      }
+      setText('kpiTransaksi', totalTrx.toLocaleString('id-ID'));
+      setText('kpiTransaksiSub', `Tercatat dari laporan ${sum(E.filter(r => r._aktual), '_trx').toLocaleString('id-ID')} transaksi; sisanya taksiran`);
+    } else {
+      setText('kpiScope', d.targetDate === 'ALL'
+        ? 'Jumlah seluruh hari bazar (gabungan semua laporan, bukan angka satu hari)'
+        : `Tanggal ${formatIndoDate(d.targetDate)} (dari laporan pedagang; belum ada estimasi untuk tanggal ini)`);
+      setText('kpiOmzet', formatCompactRp(omzet));
+      setText('kpiOmzetSub', n ? `Umumnya ${formatCompactRp(medianOf(K.map(r => r._omzet)))} per pedagang per hari` : 'Belum ada laporan');
+      setText('kpiPengeluaran', formatCompactRp(biaya));
+      setText('kpiPengeluaranSub', n ? `Upah, bahan baku, sewa, listrik, dll · ${pctBiaya}% dari omzet` : 'Belum ada laporan');
+      setText('kpiPendapatan', formatCompactRp(untung));
+      setText('kpiPendapatanSub', n ? `Sisa omzet setelah dikurangi biaya · ${pctUntung}% dari omzet` : 'Belum ada laporan');
+      const rumus = document.getElementById('kpiRumus');
+      if (rumus) {
+        const seimbang = omzet > 0 && Math.abs(omzet - biaya - untung) <= omzet * 0.01;
+        rumus.innerHTML = !n ? 'Belum ada laporan pedagang untuk tanggal ini.'
+          : seimbang
+            ? `<strong>Cara membaca:</strong> Omzet <strong>${formatCompactRp(omzet)}</strong> = Biaya <strong>${formatCompactRp(biaya)}</strong> + Untung <strong>${formatCompactRp(untung)}</strong>. ` +
+              `Artinya, dari setiap <strong>Rp 100 ribu</strong> hasil penjualan, sekitar <strong>Rp ${pctBiaya} ribu</strong> habis untuk biaya dan <strong>Rp ${pctUntung} ribu</strong> menjadi untung pedagang.`
+            : `<strong>Cara membaca:</strong> Omzet adalah uang masuk dari penjualan; biaya dan untung adalah dua bagiannya. ` +
+              `Pada data ini biaya + untung (${formatCompactRp(biaya + untung)}) belum sama dengan omzet (${formatCompactRp(omzet)}) karena sebagian laporan belum dirapikan.`;
+      }
+      setText('kpiTransaksi', totalTrx.toLocaleString('id-ID'));
+      setText('kpiTransaksiSub', n ? `Umumnya ${Math.round(medianOf(K.map(r => r._trx))).toLocaleString('id-ID')} transaksi per pedagang per hari` : 'Belum ada laporan');
     }
-
-    setText('kpiTransaksi', totalTrx.toLocaleString('id-ID'));
-    setText('kpiTransaksiSub', n ? `Umumnya ${Math.round(medianOf(K.map(r => r._trx))).toLocaleString('id-ID')} transaksi per pedagang per hari` : 'Belum ada laporan');
     setText('kpiLaporan', `${n.toLocaleString('id-ID')} laporan`);
     setText('kpiLaporanSub', `dari ${pedagang.toLocaleString('id-ID')} pedagang · ${d.identitasSemua.toLocaleString('id-ID')} pedagang terdaftar di bazar`);
 
@@ -286,6 +330,9 @@
     const effDate = state.chartDates.usahaHarian || state.dateFilter;
     const d = getCleanData('ALL');
     destroyChart('usahaHarian');
+    if (renderChartEstimasiHarian(effDate, d)) return;
+    setText('chartUsahaTitle', 'Omzet Pedagang per Hari: Biaya + Untung');
+    setText('chartUsahaHint', 'Tinggi batang = omzet. Abu-abu = biaya, merah = untung. Angka dalam kurung di bawah tanggal = jumlah pedagang yang melapor hari itu; makin sedikit yang melapor, makin pendek batangnya.');
 
     // hanya tanggal yang ada laporan pedagangnya, agar grafik tidak penuh tanggal kosong
     const semuaTgl = effDate === 'ALL' ? getActiveEventDates(d.allDates) : [effDate];
@@ -332,6 +379,57 @@
         }
       }
     });
+  }
+
+  // grafik estimasi: tinggi batang = estimasi omzet; merah = dari laporan, kuning = taksiran
+  function renderChartEstimasiHarian(effDate, d) {
+    const ES = d.estimasi || [];
+    if (!ES.length) return false;
+    const tglE = d.esTgl || [];
+    const dates = effDate === 'ALL' ? tglE : (tglE.includes(effDate) ? [effDate] : []);
+    if (!dates.length) return false;
+    const ctx = document.getElementById('chartUsahaHarian');
+    if (!ctx) return true;
+    setText('chartUsahaTitle', 'Estimasi Omzet Pedagang per Hari');
+    setText('chartUsahaHint', 'Tinggi batang = estimasi omzet hari itu. Merah = dari laporan pedagang, kuning = taksiran untuk pedagang yang tidak melapor. Angka dalam kurung = jumlah laporan yang masuk hari itu.');
+    const per = dates.map(dt => ES.filter(r => r.tanggal === dt));
+    const lapor = per.map(rs => rs.filter(r => r._aktual).reduce((s, r) => s + r._omzet, 0));
+    const taksir = per.map(rs => rs.filter(r => !r._aktual).reduce((s, r) => s + r._omzet, 0));
+    const biaya = per.map(rs => rs.reduce((s, r) => s + r._pengeluaran, 0));
+    const nLap = dates.map(dt => d.karakteristik.filter(r => r.tanggal === dt).length);
+    state.charts.usahaHarian = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: dates.map((dt, i) => [formatIndoDate(dt).replace(' 2026', ''), `(${nLap[i]})`]),
+        datasets: [
+          { label: 'Dari laporan', data: lapor, backgroundColor: '#D90429', stack: 'omzet' },
+          { label: 'Taksiran', data: taksir, backgroundColor: '#FBBF24', stack: 'omzet', borderRadius: { topLeft: 6, topRight: 6 } }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12 } },
+          tooltip: {
+            callbacks: {
+              title: items => formatIndoDate(dates[items[0].dataIndex]),
+              label: c => `${c.dataset.label}: ${formatRp(c.raw)}`,
+              footer: items => {
+                const i = items[0].dataIndex, om = lapor[i] + taksir[i];
+                return [`Estimasi omzet: ${formatRp(om)}`, `Biaya: ${formatRp(biaya[i])} · Pendapatan: ${formatRp(om - biaya[i])}`, `${nLap[i]} laporan masuk`];
+              }
+            }
+          }
+        },
+        scales: {
+          y: { stacked: true, min: 0, ticks: { callback: v => formatCompactRp(v) }, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Rupiah' } },
+          x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: { size: 10 } } }
+        }
+      }
+    });
+    return true;
   }
 
   function renderChartJenisUsaha() {
@@ -887,36 +985,48 @@
 
     // ---------- pedagang ----------
     const K = d.karakteristik;
+    const E = d.estimasi || [];
+    const pakaiE = E.length > 0;
     const sum = (arr, k) => arr.reduce((s, r) => s + (r[k] || 0), 0);
-    const omzet = sum(K, '_omzet'), biaya = sum(K, '_pengeluaran'), untung = sum(K, '_pendapatan'), trx = sum(K, '_trx');
+    const src = pakaiE ? E : K;
+    const omzet = sum(src, '_omzet'), biaya = sum(src, '_pengeluaran');
+    const untung = pakaiE ? omzet - biaya : sum(src, '_pendapatan');
+    const trx = sum(src, '_trx');
     const kunciLapor = new Set(K.map(r => r.usaha_key || r.id));
     const pedagangLapor = kunciLapor.size;
     const seimbang = omzet > 0 && Math.abs(omzet - biaya - untung) <= omzet * 0.01;
     const pBiaya = persen(biaya, omzet);
     const pUntung = seimbang ? 100 - pBiaya : persen(untung, omzet);
+    const tercatat = pakaiE ? sum(E.filter(r => r._aktual), '_omzet') : omzet;
 
     setText('infoUmkmLapor', pedagangLapor.toLocaleString('id-ID'));
     setText('infoKarakteristikCount', K.length.toLocaleString('id-ID'));
     setText('infoPengunjungCount', d.pengunjung.length.toLocaleString('id-ID'));
 
+    setText('infoOmzetLabel', pakaiE ? `Estimasi omzet seluruh bazar (${periodeEstimasi(state.dateFilter === 'ALL' ? d.esTgl : [state.dateFilter])})` : 'Omzet (uang masuk dari penjualan)');
+    setText('infoUntungLabel', pakaiE ? 'Pendapatan' : 'Untung bersih');
+    setText('infoTrxLabel', pakaiE ? 'Estimasi transaksi' : 'Transaksi tercatat');
     setText('infoOmzet', formatCompactRp(omzet).replace('Rp ', 'Rp'));
-    setText('infoOmzetSub', K.length ? `dari ${K.length} laporan harian ${pedagangLapor} pedagang` : 'Belum ada laporan pedagang');
+    setText('infoOmzetSub', pakaiE
+      ? `dari laporan langsung ${formatCompactRp(tercatat)} (${persen(tercatat, omzet)}%), sisanya taksiran`
+      : (K.length ? `dari ${K.length} laporan harian ${pedagangLapor} pedagang` : 'Belum ada laporan pedagang'));
     setText('infoBiaya', formatCompactRp(biaya));
     setText('infoUntung', formatCompactRp(untung));
     const bB = document.getElementById('infoBarBiaya'), bU = document.getElementById('infoBarUntung');
-    const tot = biaya + untung;
+    const tot = biaya + Math.max(0, untung);
     if (bB && bU) {
       const wB = tot ? biaya / tot * 100 : 50;
       bB.style.width = `${wB}%`; bU.style.width = `${100 - wB}%`;
       bB.textContent = tot ? `${pBiaya}%` : '';
       bU.textContent = tot ? `${pUntung}%` : '';
     }
-    setText('infoRumusPoster', !K.length ? 'Belum ada laporan pedagang untuk periode ini.'
-      : seimbang ? `Dari setiap Rp100 ribu penjualan, sekitar Rp${pUntung} ribu menjadi untung pedagang.`
+    setText('infoRumusPoster', !src.length ? 'Belum ada laporan pedagang untuk periode ini.'
+      : seimbang ? `Dari setiap Rp100 ribu penjualan, sekitar Rp${pUntung} ribu menjadi ${pakaiE ? 'pendapatan' : 'untung'} pedagang.`
         : 'Sebagian laporan belum dirapikan, sehingga biaya + untung belum sama dengan omzet.');
     setText('infoTrx', trx.toLocaleString('id-ID'));
-    setText('infoOmzetKhas', K.length ? formatCompactRp(medianOf(K.map(r => r._omzet))).replace('Rp ', 'Rp') : '-');
-    setText('infoTrxKhas', K.length ? Math.round(medianOf(K.map(r => r._trx))).toLocaleString('id-ID') : '-');
+    const aktif = pakaiE ? E.filter(r => r._aktif && r._omzet > 0) : K;
+    setText('infoOmzetKhas', aktif.length ? formatCompactRp(medianOf(aktif.map(r => r._omzet))).replace('Rp ', 'Rp') : '-');
+    setText('infoTrxKhas', aktif.length ? Math.round(medianOf(aktif.map(r => r._trx))).toLocaleString('id-ID') : '-');
 
     // ---------- belanja pengunjung ----------
     const G = d.pengunjung;
@@ -1016,7 +1126,8 @@
 
     // ---------- analisis singkat ----------
     const poin = [];
-    if (K.length && seimbang) poin.push(`Pedagang mencatat omzet ${formatCompactRp(omzet)}; sekitar ${pUntung}% di antaranya menjadi untung bersih.`);
+    if (pakaiE && seimbang) poin.push(`Estimasi omzet pedagang ${formatCompactRp(omzet)}, sekitar ${pUntung}% menjadi pendapatan; ${persen(tercatat, omzet)}% di antaranya dari laporan langsung, sisanya taksiran.`);
+    else if (K.length && seimbang) poin.push(`Pedagang mencatat omzet ${formatCompactRp(omzet)}; sekitar ${pUntung}% di antaranya menjadi untung bersih.`);
     if (totalResp) poin.push(`${lokalPct}% pengunjung membeli produk UMKM lokal, senilai ${formatCompactRp(nilaiLokal)}.`);
     if (totalResp) poin.push(`${puasPct}% pengunjung puas atau sangat puas dengan bazar.`);
     if (totalResp) poin.push(`${persen(benteng, totalResp)}% pengunjung adalah warga Bengkulu Tengah, rata-rata berada di bazar ${durTeks.replace('mnt', 'menit')}.`);
