@@ -166,7 +166,7 @@
     const estimasi = esAll.filter(matchDate).map(r => {
       const o = parseRp(r.omzet_harian), e = parseRp(r.pengeluaran_harian);
       return { ...r, _omzet: o, _pengeluaran: e, _pendapatan: o - e, _trx: parseNum(r.jumlah_transaksi),
-        _aktual: String(r.status_data || '').indexOf('Aktual') === 0, _aktif: Number(r.aktif) === 1 };
+        _aktual: String(r.status_data || '').trim().toLowerCase().indexOf('aktual') === 0, _aktif: Number(r.aktif) === 1 };
     });
     const esTgl = Array.from(new Set(esAll.map(r => String(r.tanggal || '')).filter(Boolean))).sort();
 
